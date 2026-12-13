@@ -1,0 +1,3158 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BitMiner Arena · Đấu trường Băng Tuyết Online</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    :root {
+      --bg-deep: #050f12;
+      --bg-card: rgba(11, 27, 32, 0.88);
+      --bg-card-inner: rgba(7, 19, 24, 0.9);
+      --border-ice: rgba(125, 211, 252, 0.32);
+      --ice-bright: #e0f2fe;
+      --ice-cyan: #38bdf8;
+      --ice-deep: #0284c7;
+      --gold: #facc15;
+      --gold-warm: #f59e0b;
+      --xmas-red: #ef4444;
+      --xmas-green: #22c55e;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --font-ui: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.2), transparent 44%),
+        radial-gradient(circle at 84% 16%, rgba(239, 68, 68, 0.13), transparent 42%),
+        radial-gradient(circle at 50% 88%, rgba(34, 197, 94, 0.13), transparent 52%),
+        linear-gradient(165deg, #040c10 0%, #081820 52%, #040a0e 100%);
+      min-height: 100vh;
+      display: flex; align-items: flex-start; justify-content: center;
+      padding: 0.65rem; color: var(--text-main);
+      position: relative;
+      line-height: 1.45;
+    }
+
+    .num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    /* GPU CANVAS OVERLAY FOR ZERO-LAG TAP FX */
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 1600;
+    }
+
+    /* SNOWFALL LAYER */
+    .snow-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+    .snowflake {
+      position: absolute;
+      top: -16px;
+      color: rgba(224, 242, 254, 0.8);
+      user-select: none;
+      pointer-events: none;
+      will-change: transform;
+      animation: fall linear infinite;
+    }
+    @keyframes fall {
+      0% { transform: translate3d(0, -12px, 0) rotate(0deg); opacity: 0.9; }
+      50% { transform: translate3d(18px, 50vh, 0) rotate(180deg); opacity: 1; }
+      100% { transform: translate3d(-14px, 105vh, 0) rotate(360deg); opacity: 0.2; }
+    }
+
+    /* GARLAND LIGHTS */
+    .garland {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.36rem 0.6rem;
+      margin-bottom: 0.65rem;
+      background: rgba(4, 14, 18, 0.6);
+      border-radius: 999px;
+      border: 1px solid rgba(125, 211, 252, 0.16);
+    }
+    .bulb {
+      width: 8px; height: 8px; border-radius: 50%;
+      animation: bulbBlink 1.8s infinite alternate;
+    }
+    .bulb:nth-child(4n+1) { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; animation-delay: 0s; }
+    .bulb:nth-child(4n+2) { background: #ef4444; box-shadow: 0 0 8px #ef4444; animation-delay: 0.45s; }
+    .bulb:nth-child(4n+3) { background: #facc15; box-shadow: 0 0 8px #facc15; animation-delay: 0.9s; }
+    .bulb:nth-child(4n+4) { background: #22c55e; box-shadow: 0 0 8px #22c55e; animation-delay: 1.35s; }
+    @keyframes bulbBlink {
+      0% { opacity: 0.45; transform: scale(0.86); }
+      100% { opacity: 1; transform: scale(1.12); }
+    }
+
+    /* LIVE ARENA TICKER & GLOBAL ADMIN ANNOUNCEMENT */
+    .arena-ticker {
+      display: flex; align-items: center; gap: 0.5rem;
+      background: rgba(5, 16, 22, 0.72);
+      border: 1px solid rgba(125, 211, 252, 0.25);
+      border-radius: 11px;
+      padding: 0.4rem 0.75rem;
+      margin-bottom: 0.75rem;
+      font-size: 0.73rem;
+      color: #e0f2fe;
+      min-width: 0;
+    }
+    .arena-ticker.has-announcement {
+      background: linear-gradient(90deg, rgba(220, 38, 38, 0.28), rgba(245, 158, 11, 0.24));
+      border-color: rgba(250, 204, 21, 0.65);
+      color: #fef08a;
+    }
+    .ticker-badge {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #041016; font-weight: 800; font-size: 0.61rem;
+      padding: 0.16rem 0.5rem; border-radius: 6px;
+      white-space: nowrap; flex-shrink: 0; letter-spacing: 0.3px;
+    }
+    .ticker-badge.offline { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .ticker-badge.admin-news { background: linear-gradient(135deg, #ef4444, #facc15); color: #051217; }
+    .ticker-msg {
+      flex: 1; min-width: 0;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .app-container {
+      width: 100%; max-width: 1460px; min-width: 0;
+      background: var(--bg-card);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-ice);
+      border-radius: 1.35rem; padding: 0.95rem;
+      box-shadow: 0 28px 65px -20px rgba(0, 0, 0, 0.92), 0 0 0 1px rgba(186, 230, 253, 0.1) inset;
+      position: relative; z-index: 10;
+    }
+
+    /* HEADER - FIXED FOR BOTH MOBILE AND PC */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.65rem 0.9rem;
+      margin-bottom: 0.8rem;
+      min-width: 0;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .logo-icon {
+      background: linear-gradient(135deg, #bae6fd, #38bdf8, #0284c7);
+      width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem; font-weight: 900; color: #04131a;
+      box-shadow: 0 6px 18px -5px rgba(56, 189, 248, 0.75), inset 0 1px 2px #fff;
+      position: relative;
+    }
+    .logo-icon::after {
+      content: "❄️";
+      position: absolute;
+      top: -6px; right: -6px;
+      font-size: 0.78rem;
+    }
+    .logo h1 {
+      font-size: 1.2rem; font-weight: 900; letter-spacing: -0.02em;
+      background: linear-gradient(to right, #ffffff, #bae6fd, #fde68a);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+    .xmas-tag {
+      font-size: 0.65rem; font-weight: 700; padding: 0.2rem 0.55rem;
+      border-radius: 999px; background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(125, 211, 252, 0.4); color: #bae6fd;
+      white-space: nowrap;
+    }
+    .star-badge {
+      font-size: 0.65rem; font-weight: 800; padding: 0.2rem 0.55rem;
+      border-radius: 999px; background: rgba(250, 204, 21, 0.16);
+      border: 1px solid rgba(250, 204, 21, 0.45); color: #fef08a;
+      white-space: nowrap; display: inline-flex; align-items: center; gap: 0.25rem;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .player-tag {
+      display: inline-flex; align-items: center; gap: 0.42rem;
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(125, 211, 252, 0.35);
+      border-radius: 60px; padding: 0.32rem 0.75rem 0.32rem 0.32rem;
+      font-weight: 700; font-size: 0.8rem; cursor: pointer; transition: all 0.2s;
+      max-width: 100%; min-width: 0;
+    }
+    .player-tag:hover { border-color: var(--ice-cyan); background: rgba(56, 189, 248, 0.12); }
+    .avatar {
+      width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 0.74rem; color: #051217;
+    }
+    #headerName { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
+    .header-tag-code {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.14);
+      padding: 0.08rem 0.36rem;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    .admin-crown-pill {
+      display: none;
+      font-size: 0.6rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, #ef4444, #facc15);
+      color: #051217;
+      padding: 0.1rem 0.38rem;
+      border-radius: 5px;
+      flex-shrink: 0;
+    }
+    .admin-crown-pill.active { display: inline-block; }
+
+    /* WALLET BADGE - NEVER WRAPS OR CLIPS ON PC/MOBILE */
+    .wallet-badge {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(250, 204, 21, 0.42);
+      border-radius: 60px;
+      padding: 0.38rem 0.88rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .wallet-badge i { color: var(--gold); font-size: 0.88rem; flex-shrink: 0; }
+    .wallet-amount { font-weight: 800; color: #fff; font-size: 0.88rem; white-space: nowrap; }
+    .wallet-unit { font-size: 0.75rem; color: #fde047; font-weight: 800; white-space: nowrap; }
+
+    .audio-controls {
+      display: inline-flex; align-items: center; gap: 0.32rem;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      border-radius: 999px;
+      padding: 0.18rem 0.42rem 0.18rem 0.2rem;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(125, 211, 252, 0.35);
+      width: 30px; height: 30px; border-radius: 50%; color: #bae6fd;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      transition: all 0.2s; flex-shrink: 0; font-size: 0.78rem;
+    }
+    .icon-btn:hover { background: rgba(56, 189, 248, 0.28); color: #fff; }
+    .icon-btn.muted { color: #64748b; background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.12); }
+    .song-chip-text {
+      font-size: 0.68rem; font-weight: 700; color: #bae6fd;
+      max-width: 88px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      cursor: pointer; padding-right: 0.15rem;
+    }
+
+    .admin-header-btn {
+      display: none;
+      align-items: center; gap: 0.35rem;
+      background: linear-gradient(135deg, #dc2626, #b91c1c);
+      border: 1px solid rgba(250, 204, 21, 0.65);
+      color: #fef08a; border-radius: 999px;
+      padding: 0.36rem 0.75rem; font-size: 0.72rem; font-weight: 800;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      font-family: var(--font-ui);
+      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.45);
+    }
+    .admin-header-btn.active { display: inline-flex; }
+
+    /* WINTER HERO BANNER - CLEAN & COMPACT ON MOBILE + PC */
+    .winter-hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem 1rem;
+      padding: 0.8rem 1rem;
+      margin: 0 0 0.85rem;
+      border-radius: 15px;
+      border: 1px solid rgba(125, 211, 252, 0.34);
+      background: linear-gradient(115deg, rgba(12, 74, 110, 0.52), rgba(6, 78, 59, 0.44) 55%, rgba(127, 29, 29, 0.38));
+      box-shadow: inset 0 1px rgba(255, 255, 255, 0.1);
+    }
+    .winter-hero-copy {
+      flex: 1 1 220px;
+      min-width: 0;
+    }
+    .winter-hero strong {
+      display: block;
+      color: #f0f9ff;
+      font-size: 0.85rem;
+      line-height: 1.35;
+    }
+    .winter-hero small {
+      display: block;
+      color: #cbd5e1;
+      font-size: 0.69rem;
+      margin-top: 0.18rem;
+      line-height: 1.38;
+    }
+    .winter-chip {
+      flex-shrink: 0;
+      padding: 0.34rem 0.68rem;
+      border-radius: 999px;
+      color: #fff;
+      font-size: 0.64rem;
+      font-weight: 800;
+      background: linear-gradient(120deg, #0284c7, #15803d);
+      border: 1px solid rgba(186, 230, 253, 0.55);
+      white-space: nowrap;
+    }
+
+    /* GIFT EVENT BANNER */
+    .event-banner {
+      display: none;
+      align-items: center; justify-content: space-between; gap: 0.6rem;
+      background: linear-gradient(90deg, rgba(220, 38, 38, 0.34), rgba(2, 132, 199, 0.34), rgba(250, 204, 21, 0.26));
+      border: 1px solid rgba(250, 204, 21, 0.75);
+      border-radius: 14px; padding: 0.65rem 0.9rem; margin-bottom: 0.85rem;
+    }
+    .event-banner.active { display: flex; flex-wrap: wrap; }
+    .event-text { display: flex; align-items: center; gap: 0.5rem; font-size: 0.79rem; font-weight: 700; color: #fef08a; }
+    .event-claim-btn {
+      background: linear-gradient(135deg, #facc15, #f59e0b);
+      color: #051217; border: none; border-radius: 60px;
+      padding: 0.42rem 0.9rem; font-weight: 800; font-size: 0.74rem;
+      cursor: pointer; white-space: nowrap; font-family: var(--font-ui);
+    }
+
+    /* MAIN GRID */
+    .main-grid { display: flex; flex-direction: column; gap: 0.9rem; min-width: 0; }
+    .col-stack { display: flex; flex-direction: column; gap: 0.9rem; min-width: 0; }
+
+    /* MINING CARD */
+    .mining-card {
+      background: linear-gradient(160deg, rgba(14, 38, 48, 0.94), rgba(7, 19, 25, 0.97));
+      border-radius: 1.35rem; padding: 1.1rem;
+      border: 1px solid rgba(125, 211, 252, 0.3);
+      box-shadow: 0 20px 38px -15px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(224, 242, 254, 0.14);
+      display: flex; flex-direction: column;
+      min-width: 0; position: relative; overflow: hidden;
+    }
+    .mining-card.block-explode { animation: explodeIce 0.42s ease-out; }
+    @keyframes explodeIce {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.015); box-shadow: 0 0 32px 8px rgba(56, 189, 248, 0.42); }
+      100% { transform: scale(1); }
+    }
+
+    .status-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.55rem; gap: 0.4rem; flex-wrap: wrap; }
+    .status-badge {
+      display: flex; align-items: center; gap: 0.4rem;
+      background: rgba(34, 197, 94, 0.15); padding: 0.28rem 0.72rem; border-radius: 60px;
+      font-size: 0.71rem; font-weight: 700; color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.32); white-space: nowrap;
+    }
+    .status-badge.idle { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.32); }
+    .status-badge.boost { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border-color: rgba(239, 68, 68, 0.48); }
+    .status-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+    .hashrate-badge {
+      font-size: 0.71rem; color: #e0f2fe; background: rgba(56, 189, 248, 0.08);
+      padding: 0.28rem 0.72rem; border-radius: 60px;
+      border: 1px solid rgba(125, 211, 252, 0.22); white-space: nowrap;
+    }
+    .hashrate-badge i { color: #38bdf8; margin-right: 0.2rem; }
+
+    /* AUDIO VISUALIZER BARS */
+    .viz-bars {
+      display: flex; align-items: flex-end; justify-content: center; gap: 3px;
+      height: 15px;
+    }
+    .viz-bar {
+      width: 3px; height: 4px; border-radius: 3px;
+      background: linear-gradient(to top, #0284c7, #38bdf8, #e0f2fe);
+    }
+    .viz-bars.playing .viz-bar { animation: eqBounce 0.75s ease-in-out infinite alternate; }
+    .viz-bars.playing .viz-bar:nth-child(2) { animation-delay: 0.15s; }
+    .viz-bars.playing .viz-bar:nth-child(3) { animation-delay: 0.3s; }
+    .viz-bars.playing .viz-bar:nth-child(4) { animation-delay: 0.1s; }
+    .viz-bars.playing .viz-bar:nth-child(5) { animation-delay: 0.25s; }
+    @keyframes eqBounce { 0% { height: 4px; } 100% { height: 14px; } }
+
+    /* GLACIAL ICE BITCOIN (₿) SKIN MEDALLION */
+    .core-stage {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      margin: 0.3rem 0 0.2rem; cursor: pointer; user-select: none; position: relative;
+      padding: 0.45rem;
+      touch-action: manipulation;
+    }
+    .ice-aura {
+      position: absolute;
+      width: 142px; height: 142px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.25) 0%, rgba(2, 132, 199, 0.06) 55%, transparent 72%);
+      pointer-events: none;
+    }
+    .core-ring {
+      position: absolute;
+      width: 122px; height: 122px;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(186, 230, 253, 0.36);
+      pointer-events: none;
+    }
+    .mining-active .core-ring {
+      border-color: rgba(56, 189, 248, 0.75);
+      animation: spinRing 14s linear infinite;
+    }
+    @keyframes spinRing { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    .ice-coin-wrap {
+      position: relative;
+      width: 106px; height: 106px;
+      display: flex; align-items: center; justify-content: center;
+      will-change: transform;
+      transition: transform 0.08s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 2;
+      filter: drop-shadow(0 10px 20px rgba(2, 132, 199, 0.5));
+    }
+    .ice-coin-wrap.tap-bounce {
+      transform: scale(0.9) rotate(-3deg);
+    }
+    .ice-coin-wrap.flash {
+      filter: drop-shadow(0 0 32px #ffffff) brightness(1.28);
+    }
+
+    .santa-hat-badge {
+      position: absolute;
+      top: -11px; left: 2px;
+      font-size: 1.5rem;
+      transform: rotate(-22deg);
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .combo-pill {
+      font-size: 0.65rem; font-weight: 800; color: #e0f2fe;
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.42), rgba(56, 189, 248, 0.24));
+      border: 1px solid rgba(186, 230, 253, 0.45);
+      padding: 0.15rem 0.6rem; border-radius: 999px; margin-top: 0.35rem;
+      opacity: 0; transform: translateY(4px); transition: opacity 0.18s, transform 0.18s;
+    }
+    .combo-pill.active { opacity: 1; transform: translateY(0); }
+
+    .block-meta { text-align: center; font-size: 0.71rem; color: #cbd5e1; margin-top: 0.25rem; }
+
+    /* PROGRESS BAR - NO TRANSITION LAG, INSTANT GPU/WIDTH SYNC */
+    .progress-container {
+      background: rgba(4, 13, 18, 0.92); height: 12px; border-radius: 60px;
+      margin: 0.7rem 0 0.4rem; overflow: hidden;
+      border: 1px solid rgba(125, 211, 252, 0.3);
+      position: relative;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0284c7, #38bdf8, #e0f2fe, #facc15);
+      border-radius: 60px;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.6);
+      will-change: width;
+    }
+
+    .progress-stats { display: flex; justify-content: space-between; font-size: 0.73rem; color: var(--text-muted); }
+    .progress-stats span:last-child { color: #7dd3fc; font-weight: 800; }
+
+    .action-buttons { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.8rem; }
+    .btn {
+      border: none; border-radius: 60px; padding: 0.72rem 0.9rem;
+      font-weight: 700; font-size: 0.83rem; cursor: pointer;
+      transition: transform 0.15s, filter 0.15s;
+      display: flex; align-items: center; justify-content: center; gap: 0.45rem;
+      font-family: var(--font-ui); flex: 1; min-width: 0; line-height: 1.3;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      color: #ffffff; border: 1px solid rgba(186, 230, 253, 0.35);
+      box-shadow: 0 8px 18px -6px rgba(2, 132, 199, 0.75);
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(125, 211, 252, 0.2); color: #f8fafc;
+    }
+    .btn-secondary:hover:not(:disabled) { background: rgba(56, 189, 248, 0.12); border-color: rgba(125, 211, 252, 0.45); }
+    .btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-boost {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      color: #fff; border: 1px solid rgba(250, 204, 21, 0.4);
+      box-shadow: 0 8px 18px -6px rgba(239, 68, 68, 0.7);
+    }
+    .btn-boost:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+    .btn-boost:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-prestige {
+      background: linear-gradient(135deg, #facc15, #f59e0b);
+      color: #051217; border: 1px solid rgba(254, 240, 138, 0.7);
+      box-shadow: 0 8px 18px -6px rgba(245, 158, 11, 0.65);
+    }
+    .btn-prestige:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-prestige:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .disclaimer { font-size: 0.65rem; color: #94a3b8; margin-top: 0.75rem; line-height: 1.45; }
+
+    /* PANELS */
+    .panel-card {
+      background: linear-gradient(160deg, rgba(13, 33, 42, 0.94), rgba(7, 17, 23, 0.97));
+      border-radius: 1.35rem; padding: 1.1rem;
+      border: 1px solid rgba(125, 211, 252, 0.25);
+      box-shadow: 0 20px 38px -15px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(224, 242, 254, 0.1);
+      display: flex; flex-direction: column; min-width: 0; position: relative;
+    }
+    .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.7rem; gap: 0.4rem; }
+    .panel-header h2 { font-size: 0.95rem; font-weight: 800; display: flex; align-items: center; gap: 0.45rem; line-height: 1.3; }
+    .panel-header h2 i { color: #38bdf8; }
+
+    .shop-item {
+      display: flex; align-items: center; gap: 0.6rem;
+      padding: 0.62rem; border-radius: 12px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(125, 211, 252, 0.12);
+      margin-bottom: 0.48rem; transition: border-color 0.2s, background 0.2s; min-width: 0;
+    }
+    .shop-item:last-child { margin-bottom: 0; }
+    .shop-item:hover { border-color: rgba(56, 189, 248, 0.42); background: rgba(56, 189, 248, 0.06); }
+    .shop-icon {
+      width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(2, 132, 199, 0.12));
+      color: #bae6fd;
+      display: flex; align-items: center; justify-content: center; font-size: 0.95rem;
+      border: 1px solid rgba(125, 211, 252, 0.3);
+    }
+    .shop-info { flex: 1; min-width: 0; }
+    .shop-name { font-size: 0.81rem; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; line-height: 1.35; }
+    .shop-lvl { font-size: 0.61rem; background: rgba(56, 189, 248, 0.18); color: #7dd3fc; padding: 0.1rem 0.42rem; border-radius: 5px; font-weight: 700; }
+    .shop-desc { font-size: 0.68rem; color: var(--text-muted); margin-top: 0.14rem; line-height: 1.35; }
+    .shop-btn {
+      padding: 0.45rem 0.64rem; border-radius: 10px; border: none;
+      background: linear-gradient(135deg, #facc15, #f59e0b); color: #051217;
+      font-family: var(--font-ui); font-weight: 800; font-size: 0.68rem;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0; text-align: center;
+    }
+    .shop-btn:disabled { background: rgba(255,255,255,0.08); color: #64748b; cursor: not-allowed; }
+    .shop-btn.owned { background: #16a34a; color: #fff; }
+    .shop-btn .cost { font-size: 0.6rem; opacity: 0.92; display: block; font-weight: 700; font-family: var(--font-mono); }
+
+    /* QUESTS */
+    .quest-item {
+      display: flex; align-items: center; gap: 0.6rem;
+      padding: 0.6rem; border-radius: 11px;
+      background: rgba(255,255,255,0.025);
+      border: 1px solid rgba(125, 211, 252, 0.12);
+      margin-bottom: 0.45rem; min-width: 0;
+    }
+    .quest-item:last-child { margin-bottom: 0; }
+    .quest-item.done { border-color: rgba(74,222,128,0.4); background: rgba(74,222,128,0.07); }
+    .quest-icon {
+      width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
+      background: rgba(56, 189, 248, 0.14); color: #7dd3fc;
+      display: flex; align-items: center; justify-content: center; font-size: 0.84rem;
+    }
+    .quest-item.done .quest-icon { background: rgba(74,222,128,0.2); color: #4ade80; }
+    .quest-info { flex: 1; min-width: 0; }
+    .quest-name { font-size: 0.77rem; font-weight: 600; color: #fff; line-height: 1.35; }
+    .quest-progress-bar {
+      background: rgba(0,0,0,0.48); height: 5px; border-radius: 5px; margin-top: 0.3rem; overflow: hidden;
+    }
+    .quest-progress-fill {
+      height: 100%; background: linear-gradient(90deg, #0284c7, #38bdf8, #facc15);
+      border-radius: 5px;
+    }
+    .quest-item.done .quest-progress-fill { background: #4ade80; }
+    .quest-reward { font-size: 0.65rem; color: #4ade80; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+    .quest-item.done .quest-reward { color: var(--text-muted); }
+
+    /* STATS */
+    .stats-panel { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+    .stat-item {
+      background: var(--bg-card-inner); border-radius: 1.15rem; padding: 0.85rem 1rem;
+      border: 1px solid rgba(125, 211, 252, 0.14); min-width: 0;
+    }
+    .stat-label {
+      font-size: 0.67rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
+      color: var(--text-muted); margin-bottom: 0.24rem; display: flex; align-items: center; gap: 0.4rem;
+    }
+    .stat-label i { color: #38bdf8; }
+    .stat-value { font-size: 1.25rem; font-weight: 800; color: #fff; line-height: 1.25; word-break: break-word; }
+    .stat-value small { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); margin-left: 0.2rem; font-family: var(--font-ui); }
+    .stat-sub { font-size: 0.69rem; color: #4ade80; margin-top: 0.2rem; display: flex; align-items: center; gap: 0.3rem; line-height: 1.35; }
+
+    /* PRESTIGE CARD */
+    .prestige-box {
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.13), rgba(2, 132, 199, 0.16));
+      border: 1px solid rgba(250, 204, 21, 0.38);
+      border-radius: 1.15rem; padding: 0.88rem 1rem;
+      display: flex; flex-direction: column; gap: 0.52rem;
+    }
+    .prestige-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.77rem; font-weight: 800; color: #fef08a; }
+    .prestige-desc { font-size: 0.69rem; color: #cbd5e1; line-height: 1.4; }
+
+    .history-section {
+      background: rgba(4, 14, 19, 0.55); border-radius: 1.15rem; padding: 0.85rem 1rem;
+      border: 1px solid rgba(125, 211, 252, 0.12); flex: 1; min-width: 0;
+    }
+    .history-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 0.48rem; font-size: 0.74rem; color: var(--text-muted); font-weight: 700;
+    }
+    .history-header i { color: #38bdf8; margin-right: 0.3rem; }
+    #historyList { list-style: none; max-height: 105px; overflow-y: auto; font-size: 0.72rem; }
+    #historyList li { display: flex; justify-content: space-between; padding: 0.3rem 0; border-bottom: 1px solid rgba(255,255,255,0.05); color: #e2e8f0; gap: 0.4rem; }
+    #historyList li span:last-child { color: #4ade80; font-weight: 700; white-space: nowrap; }
+    #historyList li.empty-msg { justify-content: center; color: #64748b; border-bottom: none; padding: 0.7rem 0; }
+    #historyList::-webkit-scrollbar { width: 3px; }
+    #historyList::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.4); border-radius: 10px; }
+
+    /* LEADERBOARD */
+    .lb-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.7rem; gap: 0.5rem; }
+    .lb-header h2 { font-size: 0.95rem; font-weight: 800; display: flex; align-items: center; gap: 0.45rem; }
+    .lb-header h2 i { color: var(--gold); }
+    .live-indicator {
+      display: flex; align-items: center; gap: 0.3rem;
+      font-size: 0.64rem; font-weight: 800; color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.14); padding: 0.22rem 0.58rem; border-radius: 60px;
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      white-space: nowrap;
+    }
+    .live-indicator .dot { width: 5px; height: 5px; border-radius: 50%; background: #38bdf8; }
+
+    .lb-tabs {
+      display: flex; gap: 0.3rem; margin-bottom: 0.48rem;
+      background: rgba(4, 13, 18, 0.55); border-radius: 10px; padding: 0.24rem;
+    }
+    .lb-tab {
+      flex: 1; padding: 0.4rem; border: none; background: transparent; color: var(--text-muted);
+      font-family: var(--font-ui); font-weight: 700; font-size: 0.71rem;
+      cursor: pointer; border-radius: 8px;
+    }
+    .lb-tab.active { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #041016; font-weight: 800; }
+    .lb-tab-desc { font-size: 0.66rem; color: var(--text-muted); padding: 0 0.2rem 0.5rem; line-height: 1.4; }
+
+    .lb-podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; margin: 0.15rem 0 0.7rem; }
+    .podium-card {
+      position: relative; min-width: 0; text-align: center; padding: 0.65rem 0.3rem 0.55rem; border-radius: 13px;
+      background: linear-gradient(160deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+      border: 1px solid rgba(255,255,255,0.09);
+    }
+    .podium-card.first { transform: translateY(-3px); border-color: rgba(250,204,21,0.6); background: linear-gradient(160deg, rgba(250,204,21,0.18), rgba(56,189,248,0.06)); }
+    .podium-card.second { border-color: rgba(125,211,252,0.48); }
+    .podium-card.third { border-color: rgba(248,113,113,0.42); }
+    .podium-medal { font-size: 1.2rem; line-height: 1.3; }
+    .podium-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.66rem; font-weight: 800; color: #f8fafc; margin-top: 0.18rem; }
+    .podium-value { font-size: 0.59rem; color: #fde68a; font-weight: 800; margin-top: 0.16rem; overflow-wrap: anywhere; font-family: var(--font-mono); }
+
+    .lb-list {
+      list-style: none; display: flex; flex-direction: column; gap: 0.4rem;
+      overflow-y: auto; max-height: 360px; padding-right: 0.2rem; flex: 1;
+    }
+    .lb-list::-webkit-scrollbar { width: 4px; }
+    .lb-list::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.38); border-radius: 10px; }
+
+    .lb-item {
+      display: flex; align-items: center; gap: 0.45rem;
+      padding: 0.54rem; border-radius: 12px; min-height: 54px;
+      background: rgba(255,255,255,0.025);
+      border: 1px solid rgba(255,255,255,0.05);
+      position: relative; min-width: 0;
+    }
+    .lb-item.is-me {
+      background: rgba(56, 189, 248, 0.14); border-color: rgba(125, 211, 252, 0.6);
+    }
+    .lb-item.top-1 { border-color: rgba(250, 204, 21, 0.55); background: rgba(250,204,21,0.07); }
+    .lb-item.top-2 { border-color: rgba(125, 211, 252, 0.45); background: rgba(125,211,252,0.06); }
+    .lb-item.top-3 { border-color: rgba(248, 113, 113, 0.45); background: rgba(248,113,113,0.06); }
+
+    .lb-rank {
+      width: 24px; height: 24px; border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 0.71rem; flex-shrink: 0;
+      background: rgba(255,255,255,0.06); color: var(--text-muted);
+    }
+    .lb-item.top-1 .lb-rank { background: linear-gradient(135deg, #facc15, #f59e0b); color: #051217; }
+    .lb-item.top-2 .lb-rank { background: linear-gradient(135deg, #bae6fd, #38bdf8); color: #051217; }
+    .lb-item.top-3 .lb-rank { background: linear-gradient(135deg, #fca5a5, #ef4444); color: #051217; }
+
+    .lb-avatar {
+      width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 0.69rem; color: #051217;
+    }
+    .lb-info { flex: 1; min-width: 0; }
+    .lb-name {
+      font-weight: 700; font-size: 0.77rem; color: #fff;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      display: flex; align-items: center; gap: 0.24rem; line-height: 1.3;
+    }
+    .lb-name span:first-child { overflow: hidden; text-overflow: ellipsis; }
+    .lb-tag-pill { font-family: var(--font-mono); font-size: 0.56rem; color: #94a3b8; flex-shrink: 0; }
+    .lb-you-badge {
+      font-size: 0.51rem; font-weight: 800; background: #38bdf8; color: #041016;
+      padding: 0.08rem 0.32rem; border-radius: 4px; flex-shrink: 0;
+    }
+    .lb-admin-badge {
+      font-size: 0.51rem; font-weight: 900; background: linear-gradient(135deg, #ef4444, #facc15); color: #051217;
+      padding: 0.08rem 0.34rem; border-radius: 4px; flex-shrink: 0;
+    }
+    .lb-sub { font-size: 0.64rem; color: var(--text-muted); margin-top: 0.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lb-amount { font-weight: 800; font-size: 0.71rem; color: var(--gold); text-align: right; flex-shrink: 0; }
+    .lb-amount small { display: block; font-size: 0.53rem; color: var(--text-muted); font-weight: 600; font-family: var(--font-ui); }
+
+    .cheer-btn {
+      background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(125, 211, 252, 0.38);
+      color: #bae6fd; border-radius: 8px; padding: 0.24rem 0.44rem;
+      font-size: 0.64rem; font-weight: 700; cursor: pointer; flex-shrink: 0;
+      font-family: var(--font-ui);
+    }
+    .cheer-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .lb-change-up { color: #4ade80; font-size: 0.59rem; font-weight: 800; }
+    .lb-change-down { color: #f87171; font-size: 0.59rem; font-weight: 800; }
+
+    .lb-footer {
+      display: flex; justify-content: space-between; gap: 0.5rem; align-items: center;
+      margin-top: 0.6rem; padding-top: 0.52rem; border-top: 1px solid rgba(255,255,255,0.08);
+      font-size: 0.63rem; color: #94a3b8;
+    }
+    .lb-footer b { color: #7dd3fc; }
+
+    /* MODALS (PROFILE + ADMIN) */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(2, 9, 13, 0.85);
+      backdrop-filter: blur(8px); display: none;
+      align-items: center; justify-content: center; z-index: 1000; padding: 0.85rem;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      background: linear-gradient(160deg, #0d2530, #061218);
+      border-radius: 1.5rem; padding: 1.35rem;
+      border: 1px solid rgba(125, 211, 252, 0.45);
+      max-width: 420px; width: 100%; max-height: 92vh; overflow-y: auto;
+      box-shadow: 0 30px 70px -15px rgba(0, 0, 0, 0.95);
+    }
+    .modal.modal-wide { max-width: 680px; }
+    .modal-banner {
+      text-align: center;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px dashed rgba(125, 211, 252, 0.38);
+      border-radius: 0.95rem;
+      padding: 0.6rem;
+      margin-bottom: 0.9rem;
+    }
+    .modal-banner .xmas-emoji { font-size: 1.4rem; display: block; margin-bottom: 0.15rem; }
+    .modal-banner p { font-size: 0.72rem; color: #bae6fd; line-height: 1.4; }
+    .modal h3 { font-size: 1.04rem; font-weight: 800; margin-bottom: 0.8rem; display: flex; align-items: center; gap: 0.5rem; }
+    .modal h3 i { color: #38bdf8; }
+    .modal label { display: block; font-size: 0.73rem; color: #cbd5e1; margin-bottom: 0.32rem; font-weight: 600; }
+    .modal input, .modal select {
+      width: 100%; padding: 0.68rem 0.82rem; background: rgba(0,0,0,0.45);
+      border: 1px solid rgba(125, 211, 252, 0.24); border-radius: 10px; color: #fff;
+      font-family: var(--font-ui); font-size: 0.86rem; margin-bottom: 0.75rem; outline: none;
+    }
+    .modal input:focus { border-color: #38bdf8; }
+    .id-shield-box {
+      background: rgba(0, 0, 0, 0.38);
+      border: 1px solid rgba(125, 211, 252, 0.22);
+      border-radius: 10px;
+      padding: 0.62rem 0.72rem;
+      margin-bottom: 0.85rem;
+      font-size: 0.68rem;
+      color: #cbd5e1;
+      line-height: 1.4;
+    }
+    .id-shield-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 0.4rem;
+      margin-top: 0.35rem;
+    }
+    .secret-code-pill {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: #fde047;
+      background: rgba(250, 204, 21, 0.1);
+      padding: 0.24rem 0.44rem;
+      border-radius: 6px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+    .copy-mini-btn {
+      background: rgba(56, 189, 248, 0.2);
+      border: 1px solid rgba(125, 211, 252, 0.4);
+      color: #e0f2fe;
+      padding: 0.25rem 0.52rem;
+      border-radius: 6px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: var(--font-ui);
+    }
+    .avatar-picker { display: flex; gap: 0.48rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    .avatar-option {
+      width: 34px; height: 34px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; cursor: pointer; border: 2px solid transparent;
+      font-size: 0.76rem; color: #051217;
+    }
+    .avatar-option.selected { border-color: #ffffff; transform: scale(1.1); }
+    .modal-actions { display: flex; gap: 0.5rem; }
+    .reset-zone {
+      margin-top: 0.85rem; padding-top: 0.75rem;
+      border-top: 1px dashed rgba(255, 255, 255, 0.12);
+      display: flex; justify-content: space-between; align-items: center; gap: 0.45rem; flex-wrap: wrap;
+    }
+    .btn-danger-sm {
+      background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5; padding: 0.36rem 0.65rem; border-radius: 8px;
+      font-size: 0.67rem; font-weight: 700; cursor: pointer; white-space: nowrap; font-family: var(--font-ui);
+    }
+    .btn-admin-entry {
+      background: rgba(250, 204, 21, 0.14); border: 1px solid rgba(250, 204, 21, 0.45);
+      color: #fde047; padding: 0.36rem 0.65rem; border-radius: 8px;
+      font-size: 0.67rem; font-weight: 700; cursor: pointer; white-space: nowrap; font-family: var(--font-ui);
+    }
+
+    /* ADMIN DASHBOARD SPECIFIC */
+    .admin-tabs {
+      display: flex; gap: 0.35rem; margin-bottom: 0.85rem;
+      background: rgba(0, 0, 0, 0.4); padding: 0.25rem; border-radius: 10px;
+    }
+    .admin-tab {
+      flex: 1; padding: 0.45rem; border: none; border-radius: 8px;
+      background: transparent; color: #94a3b8; font-weight: 700; font-size: 0.74rem;
+      cursor: pointer; font-family: var(--font-ui);
+    }
+    .admin-tab.active {
+      background: linear-gradient(135deg, #ef4444, #f59e0b);
+      color: #fff;
+    }
+    .admin-section { display: none; }
+    .admin-section.active { display: block; }
+    .admin-player-list {
+      max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.45rem;
+      margin-top: 0.5rem;
+    }
+    .admin-player-row {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(125, 211, 252, 0.16);
+      border-radius: 10px; padding: 0.58rem 0.7rem;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.45rem;
+    }
+    .admin-player-row.banned {
+      border-color: rgba(239, 68, 68, 0.55);
+      background: rgba(239, 68, 68, 0.1);
+    }
+    .admin-row-actions { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+    .mini-act-btn {
+      border: none; border-radius: 6px; padding: 0.26rem 0.48rem;
+      font-size: 0.65rem; font-weight: 700; cursor: pointer; font-family: var(--font-ui);
+    }
+    .mini-act-btn.gold { background: #facc15; color: #051217; }
+    .mini-act-btn.blue { background: #38bdf8; color: #051217; }
+    .mini-act-btn.red { background: #ef4444; color: #fff; }
+    .mini-act-btn.green { background: #22c55e; color: #051217; }
+
+    /* Toast */
+    .toast-container {
+      position: fixed; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 0.35rem;
+      z-index: 2000; pointer-events: none; max-width: 88vw;
+    }
+    .toast {
+      background: rgba(8, 24, 32, 0.96); border: 1px solid rgba(125, 211, 252, 0.5);
+      border-radius: 10px; padding: 0.52rem 0.85rem; display: flex; align-items: center; gap: 0.45rem;
+      font-size: 0.76rem; font-weight: 600; box-shadow: 0 10px 26px -8px #000;
+      animation: slideIn 0.25s ease; line-height: 1.35;
+    }
+    .toast i { color: #38bdf8; font-size: 0.9rem; }
+    .toast.success i { color: #4ade80; }
+    @keyframes slideIn { from { transform: translateX(110%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+    /* RESPONSIVE */
+    @media (min-width: 768px) {
+      body { padding: 1.3rem; align-items: center; }
+      .app-container { border-radius: 1.9rem; padding: 1.5rem 1.8rem 1.9rem; }
+      .wallet-badge { padding: 0.46rem 1.1rem; }
+      .wallet-amount { font-size: 0.98rem; }
+
+      .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.15rem; align-items: start; }
+      .leaderboard { grid-column: 1 / -1; }
+      .mining-card, .panel-card { padding: 1.35rem; border-radius: 1.65rem; }
+      .action-buttons { flex-direction: row; }
+      .stat-item { padding: 0.95rem 1.1rem; border-radius: 1.25rem; }
+      .stat-value { font-size: 1.38rem; }
+      .lb-list { max-height: 440px; }
+    }
+
+    @media (min-width: 1120px) {
+      .main-grid { grid-template-columns: 1.15fr 0.92fr 1fr; }
+      .leaderboard { grid-column: auto; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fxCanvas"></canvas>
+  <div class="snow-layer" id="snowLayer"></div>
+  <div class="toast-container" id="toastContainer"></div>
+
+  <div class="app-container">
+    <!-- ĐÈN NHÁY BĂNG TUYẾT GIÁNG SINH -->
+    <div class="garland" aria-hidden="true">
+      <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+      <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+      <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+    </div>
+
+    <!-- BẢNG TIN ĐẤU TRƯỜNG & THÔNG BÁO ADMIN -->
+    <div class="arena-ticker" id="arenaTickerBox">
+      <span class="ticker-badge" id="arenaStatusBadge">🌐 ĐANG KẾT NỐI</span>
+      <span class="ticker-msg" id="arenaTickerMsg">Đang kết nối Đấu trường Băng Tuyết trực tuyến...</span>
+    </div>
+
+    <!-- HEADER -->
+    <div class="header">
+      <div class="logo">
+        <div class="logo-icon">₿</div>
+        <h1>Bit<span>Miner</span> <span style="font-size:0.82rem; opacity:0.82; font-weight:700;">Online</span></h1>
+        <span class="xmas-tag">❄️ Giáng Sinh Băng Giá</span>
+        <span class="star-badge num" id="starBadge" title="Mỗi Sao Giáng Sinh tăng +50% thưởng khối vĩnh viễn">⭐ 0 Sao (+0%)</span>
+      </div>
+      <div class="header-right">
+        <button class="admin-header-btn" id="openAdminQuickBtn" title="Mở Bảng Quản Trị Admin">
+          <i class="fas fa-shield-halved"></i> Quản trị
+        </button>
+        <div class="player-tag" id="playerTag" title="Đổi biệt danh, huy hiệu & đăng nhập Admin">
+          <div class="avatar" id="headerAvatar">S</div>
+          <span id="headerName">SantaMiner</span>
+          <span class="header-tag-code" id="headerTagCode">#0000</span>
+          <span class="admin-crown-pill" id="headerAdminBadge">👑 ADMIN</span>
+          <i class="fas fa-pen" style="font-size:0.66rem; color:#7dd3fc;"></i>
+        </div>
+        <div class="wallet-badge">
+          <i class="fas fa-wallet"></i>
+          <span class="wallet-amount num" id="walletBalance">0.00000000</span>
+          <span class="wallet-unit">BTC</span>
+        </div>
+        <div class="audio-controls">
+          <button class="icon-btn" id="soundToggleBtn" title="Bật / Tắt nhạc nền Giáng Sinh" aria-label="Bật hoặc tắt âm thanh">
+            <i class="fas fa-music" id="soundIcon"></i>
+          </button>
+          <span class="song-chip-text" id="songChipText" title="Bấm để đổi bài nhạc Giáng Sinh">Silent Night</span>
+          <button class="icon-btn" id="nextSongBtn" title="Chuyển bài nhạc Giáng Sinh tiếp theo" aria-label="Chuyển bài nhạc">
+            <i class="fas fa-forward-step"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <section class="winter-hero">
+      <div class="winter-hero-copy">
+        <strong>🎄 ĐẤU TRƯỜNG BĂNG TUYẾT · NHẠC NỀN: <span id="currentSongLabel" style="color:#7dd3fc;">Silent Night</span></strong>
+        <small>Vào chơi ngay không cần mật khẩu · Tự cấp mã #Tag riêng chống trùng tên & bảo vệ tài khoản</small>
+      </div>
+      <span class="winter-chip">🌐 REALTIME</span>
+    </section>
+
+    <!-- HỘP QUÀ GIÁNG SINH NGẪU NHIÊN -->
+    <div class="event-banner" id="goldenEventBanner">
+      <div class="event-text">
+        <span>🎁</span>
+        <span id="goldenEventText">Ông già Noel thả Hộp Quà Băng Giá! Nhấn nhận ngay trước khi hết giờ!</span>
+      </div>
+      <button class="event-claim-btn" id="claimGoldenBtn">Mở quà +0.00001200 BTC</button>
+    </div>
+
+    <!-- MAIN GRID -->
+    <div class="main-grid">
+      <!-- CỘT 1: ĐÀO + NÂNG CẤP -->
+      <div class="col-stack">
+        <div class="mining-card" id="miningCard">
+          <div class="status-row">
+            <div class="status-badge idle" id="statusBadge">
+              <span class="dot"></span>
+              <span id="statusText">Đang chờ</span>
+            </div>
+            <div class="viz-bars" id="vizBars" title="Nhịp nhạc Giáng Sinh">
+              <span class="viz-bar"></span><span class="viz-bar"></span><span class="viz-bar"></span><span class="viz-bar"></span><span class="viz-bar"></span>
+            </div>
+            <div class="hashrate-badge num">
+              <i class="fas fa-snowflake"></i> <span id="hashrateDisplay">0 H/s</span>
+            </div>
+          </div>
+
+          <!-- ĐỒNG XU BITCOIN SKIN BĂNG GIÁ (ICE MEDALLION SVG) -->
+          <div class="core-stage" id="bigBtcBtn" title="Chạm vào đồng xu Băng Giá ₿ để kích xung & tạo combo!">
+            <div class="ice-aura"></div>
+            <div class="core-ring"></div>
+            <div class="ice-coin-wrap" id="bigBtcVisual">
+              <div class="santa-hat-badge">🎅</div>
+              <svg viewBox="0 0 120 120" width="106" height="106" xmlns="http://www.w3.org/2000/svg" aria-label="Đồng xu Bitcoin Băng Giá">
+                <defs>
+                  <radialGradient id="iceRim" cx="35%" cy="30%" r="70%">
+                    <stop offset="0%" stop-color="#ffffff"/>
+                    <stop offset="30%" stop-color="#bae6fd"/>
+                    <stop offset="70%" stop-color="#0284c7"/>
+                    <stop offset="100%" stop-color="#0c4a6e"/>
+                  </radialGradient>
+                  <linearGradient id="iceCore" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#e0f2fe"/>
+                    <stop offset="45%" stop-color="#38bdf8"/>
+                    <stop offset="100%" stop-color="#0369a1"/>
+                  </linearGradient>
+                  <linearGradient id="iceFacet" x1="0%" y1="100%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#0284c7" stop-opacity="0.65"/>
+                    <stop offset="50%" stop-color="#7dd3fc" stop-opacity="0.35"/>
+                    <stop offset="100%" stop-color="#ffffff" stop-opacity="0.85"/>
+                  </linearGradient>
+                  <linearGradient id="frostLetter" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#ffffff"/>
+                    <stop offset="55%" stop-color="#e0f2fe"/>
+                    <stop offset="100%" stop-color="#7dd3fc"/>
+                  </linearGradient>
+                </defs>
+                <g fill="#bae6fd" opacity="0.9">
+                  <polygon points="60,2 64,13 56,13"/>
+                  <polygon points="60,118 64,107 56,107"/>
+                  <polygon points="2,60 13,56 13,64"/>
+                  <polygon points="118,60 107,56 107,64"/>
+                  <polygon points="19,19 29,24 24,29"/>
+                  <polygon points="101,19 96,29 91,24"/>
+                  <polygon points="19,101 24,91 29,96"/>
+                  <polygon points="101,101 91,96 96,91"/>
+                </g>
+                <circle cx="60" cy="60" r="49" fill="url(#iceRim)" stroke="#e0f2fe" stroke-width="2"/>
+                <circle cx="60" cy="60" r="41" fill="url(#iceCore)" stroke="#bae6fd" stroke-width="1.2"/>
+                <polygon points="60,21 93,40 93,80 60,99 27,80 27,40" fill="url(#iceFacet)" stroke="#e0f2fe" stroke-width="0.9" opacity="0.85"/>
+                <polygon points="60,21 93,40 60,60 27,40" fill="#ffffff" opacity="0.22"/>
+                <path d="M31 46 L42 52 L38 61 M88 73 L77 68 L81 58 M52 24 L56 34" stroke="#e0f2fe" stroke-width="1.2" stroke-linecap="round" fill="none" opacity="0.7"/>
+                <g fill="url(#frostLetter)">
+                  <rect x="52" y="33" width="4.5" height="54" rx="2"/>
+                  <rect x="61" y="33" width="4.5" height="54" rx="2"/>
+                  <path d="M46 40 H65 C72.5 40 77 43.8 77 49.5 C77 53.8 74.2 57 69.8 58.3 C75.4 59.5 79 63.4 79 69 C79 75.6 73.6 80 65.2 80 H46 V73.5 H64.2 C68.8 73.5 71.5 71.5 71.5 68.2 C71.5 64.8 68.7 62.8 63.8 62.8 H46 V56.5 H63 C67.4 56.5 69.8 54.6 69.8 51.4 C69.8 48.2 67.3 46.5 63 46.5 H46 Z"/>
+                </g>
+                <polygon points="50,80 53,80 51.5,87" fill="#e0f2fe"/>
+                <polygon points="66,80 70,80 68,89" fill="#bae6fd"/>
+                <circle cx="42" cy="36" r="2.5" fill="#ffffff" opacity="0.9"/>
+                <circle cx="80" cy="43" r="1.6" fill="#ffffff" opacity="0.8"/>
+              </svg>
+            </div>
+            <div class="combo-pill num" id="comboPill">❄️ Combo x1</div>
+          </div>
+          <div class="block-meta num" id="blockMeta">Thời gian khối: 12.0s · Thưởng: 0.00000250 BTC</div>
+
+          <div class="progress-container">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <div class="progress-stats">
+            <span>Tiến trình khối băng (chạm liên tục để tăng combo)</span>
+            <span class="num" id="progressPercent">0%</span>
+          </div>
+
+          <div class="action-buttons">
+            <button class="btn btn-primary" id="startBtn">
+              <i class="fas fa-play"></i> Bắt đầu đào
+            </button>
+            <button class="btn btn-secondary" id="pauseBtn" disabled>
+              <i class="fas fa-pause"></i> Tạm dừng
+            </button>
+          </div>
+
+          <div class="action-buttons" style="margin-top: 0.5rem;">
+            <button class="btn btn-boost" id="boostBtn">
+              <i class="fas fa-sleigh"></i> <span id="boostText">Tuần lộc Boost x2</span>
+            </button>
+          </div>
+
+          <p class="disclaimer">
+            Tài khoản gắn với mã thiết bị riêng biệt. Trùng tên vẫn là 2 người chơi độc lập qua mã #Tag.
+          </p>
+        </div>
+
+        <!-- NÂNG CẤP GIÀN ĐÀO -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2><i class="fas fa-gifts"></i> Nâng cấp xưởng tuyết</h2>
+            <span style="font-size:0.68rem; color:#bae6fd; font-weight:600;">Dùng BTC ảo</span>
+          </div>
+          <div id="shopList"></div>
+        </div>
+      </div>
+
+      <!-- CỘT 2: THỐNG KÊ + CHUYỂN SINH + NHIỆM VỤ -->
+      <div class="col-stack">
+        <div class="stats-panel">
+          <div class="stat-item">
+            <div class="stat-label"><i class="fas fa-bolt"></i> HASHRATE HIỆU DỤNG</div>
+            <div class="stat-value num" id="statHashrate">0 <small>H/s</small></div>
+            <div class="stat-sub" id="statHashSub" style="color:#94a3b8;">Công suất mô phỏng đang nghỉ</div>
+          </div>
+
+          <div class="stat-item">
+            <div class="stat-label"><i class="fas fa-tree"></i> ĐÃ ĐÀO TỔNG CỘNG</div>
+            <div class="stat-value num" id="sessionMined">0.00000000 <small>BTC</small></div>
+            <div class="stat-sub num" id="blocksSolvedText">0 khối đã giải</div>
+          </div>
+
+          <div class="stat-item">
+            <div class="stat-label"><i class="fas fa-crown"></i> HẠNG CỦA BẠN</div>
+            <div class="stat-value num" id="myRankDisplay">#1 <small>/ 1</small></div>
+            <div class="stat-sub"><i class="fas fa-arrow-up"></i> Nâng cấp xưởng tuyết & chuyển sinh để bứt top!</div>
+          </div>
+
+          <!-- CHUYỂN SINH (PRESTIGE) -->
+          <div class="prestige-box">
+            <div class="prestige-head">
+              <span>✨ CHUYỂN SINH MÙA LỄ HỘI</span>
+              <span class="num" id="prestigeGainPreview">+0 ⭐</span>
+            </div>
+            <div class="prestige-desc" id="prestigeDesc">
+              Tích lũy đủ <b>0.00010000 BTC</b> trong ví để tái khởi động xưởng tuyết và nhận <b>Sao Giáng Sinh</b> (+50% thưởng khối vĩnh viễn mỗi sao).
+            </div>
+            <button class="btn btn-prestige" id="prestigeBtn" disabled style="padding:0.55rem 0.8rem; font-size:0.78rem;">
+              <i class="fas fa-star"></i> Chuyển sinh nhận Sao
+            </button>
+          </div>
+
+          <div class="history-section">
+            <div class="history-header">
+              <span><i class="fas fa-clock-rotate-left"></i> Nhật ký quà & khối</span>
+              <span class="num" id="historyCount">0</span>
+            </div>
+            <ul id="historyList">
+              <li class="empty-msg">Chưa có giao dịch</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- NHIỆM VỤ -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2><i class="fas fa-candy-cane"></i> Nhiệm vụ mùa lễ hội</h2>
+            <span class="num" id="questProgressSummary" style="font-size:0.7rem; color:#4ade80; font-weight:800;">0/4</span>
+          </div>
+          <div id="questsList"></div>
+        </div>
+      </div>
+
+      <!-- CỘT 3: BẢNG XẾP HẠNG -->
+      <div class="panel-card leaderboard">
+        <div class="lb-header">
+          <h2><i class="fas fa-ranking-star"></i> Bảng xếp hạng</h2>
+          <div class="live-indicator"><span class="dot"></span> <span id="cheerQuotaBadge">🎁 3/3 lượt chúc</span></div>
+        </div>
+
+        <div class="lb-tabs">
+          <button class="lb-tab active" data-tab="total">Tổng BTC</button>
+          <button class="lb-tab" data-tab="session">Trong phiên</button>
+        </div>
+        <div class="lb-tab-desc" id="lbTabDesc">Thứ hạng trực tuyến theo tổng BTC ảo tích lũy. Mỗi người chơi có mã #Tag riêng biệt.</div>
+
+        <div class="lb-podium" id="lbPodium" aria-label="Top 3 mùa lễ hội"></div>
+        <ul class="lb-list" id="lbList"></ul>
+        <div class="lb-footer">
+          <span id="networkModeLabel"><i class="fas fa-wifi"></i> Đấu trường Trực tuyến</span>
+          <span><b id="lbPlayerCount">1</b> thợ đào</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL HỒ SƠ THỢ ĐÀO & BẢO VỆ TÀI KHOẢN -->
+  <div class="modal-overlay" id="profileModal">
+    <div class="modal">
+      <div class="modal-banner">
+        <span class="xmas-emoji">🛡️❄️🎄</span>
+        <p>Tài khoản của bạn gắn với mã thiết bị bí mật. Người khác đặt trùng tên sẽ có mã #Tag khác và <b>không bao giờ</b> ghi đè tài khoản của bạn.</p>
+      </div>
+      <h3><i class="fas fa-user-shield"></i> Hồ sơ & Bảo vệ Tài khoản</h3>
+
+      <label for="nameInput">Biệt danh hiển thị</label>
+      <input type="text" id="nameInput" maxlength="16" placeholder="Ví dụ: NoelMiner, SnowFox...">
+
+      <div class="id-shield-box">
+        <div><strong>Định danh công khai:</strong> <span id="publicTagPreview" style="color:#7dd3fc; font-family:var(--font-mono);">SantaMiner#0000</span></div>
+        <div style="margin-top:0.25rem; color:#94a3b8;">Mã khôi phục bí mật của thiết bị:</div>
+        <div class="id-shield-row">
+          <span class="secret-code-pill" id="secretKeyDisplay">----------------</span>
+          <button type="button" class="copy-mini-btn" id="copySecretBtn"><i class="fas fa-copy"></i> Sao chép</button>
+        </div>
+      </div>
+
+      <label>Chọn huy hiệu mùa lễ hội</label>
+      <div class="avatar-picker" id="avatarPicker"></div>
+
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="closeModalBtn">Đóng</button>
+        <button class="btn btn-primary" id="saveProfileBtn">Lưu hồ sơ</button>
+      </div>
+
+      <div class="reset-zone">
+        <button type="button" class="btn-admin-entry" id="openAdminFromProfileBtn"><i class="fas fa-shield-halved"></i> Quản trị viên (Admin)</button>
+        <button type="button" class="btn-danger-sm" id="resetGameBtn"><i class="fas fa-rotate-left"></i> Tạo tài khoản mới</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL QUẢN TRỊ VIÊN (ADMIN LOGIN + DASHBOARD) -->
+  <div class="modal-overlay" id="adminModal">
+    <div class="modal modal-wide">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+        <h3 style="margin:0;"><i class="fas fa-shield-halved" style="color:#facc15;"></i> Bảng Quản Trị BitMiner</h3>
+        <button type="button" class="copy-mini-btn" id="closeAdminModalBtn">Đóng</button>
+      </div>
+
+      <!-- Khung đăng nhập Admin (hiện khi chưa xác thực) -->
+      <div id="adminLoginView">
+        <div class="modal-banner">
+          <span class="xmas-emoji">👑🔐</span>
+          <p>Nhập mật khẩu Quản trị viên để nhận huy hiệu <b>👑 ADMIN</b> và quản lý người chơi trên đấu trường.</p>
+        </div>
+        <label for="adminPassInput">Mật khẩu Quản trị viên</label>
+        <input type="password" id="adminPassInput" placeholder="Nhập mật khẩu Admin (mặc định: admin12345)">
+        <button type="button" class="btn btn-prestige" id="adminLoginSubmitBtn" style="width:100%;">
+          <i class="fas fa-key"></i> Xác nhận quyền Admin
+        </button>
+      </div>
+
+      <!-- Giao diện Quản lý sau khi đăng nhập Admin thành công -->
+      <div id="adminDashboardView" style="display:none;">
+        <div class="admin-tabs">
+          <button type="button" class="admin-tab active" data-admin-tab="players">👥 Người chơi</button>
+          <button type="button" class="admin-tab" data-admin-tab="events">📢 Thông báo & Sự kiện</button>
+          <button type="button" class="admin-tab" data-admin-tab="security">🔑 Đổi mật khẩu</button>
+        </div>
+
+        <!-- TAB 1: QUẢN LÝ NGƯỜI CHƠI -->
+        <div class="admin-section active" id="adminSec-players">
+          <div style="display:flex; gap:0.45rem; margin-bottom:0.5rem;">
+            <input type="text" id="adminSearchInput" placeholder="Tìm theo tên hoặc #Tag..." style="margin-bottom:0; flex:1;">
+            <button type="button" class="copy-mini-btn" id="adminRefreshPlayersBtn"><i class="fas fa-rotate"></i> Tải lại</button>
+          </div>
+          <div style="display:flex; gap:0.45rem; align-items:center; margin-bottom:0.5rem; flex-wrap:wrap;">
+            <span style="font-size:0.7rem; color:#94a3b8;">Mức cộng/trừ nhanh:</span>
+            <input type="number" id="adminQuickBtcInput" step="0.00001" value="0.00010000" style="width:130px; margin-bottom:0; padding:0.35rem 0.55rem; font-size:0.76rem;">
+            <button type="button" class="mini-act-btn gold" id="adminSelfBoostBtn">+Tự thưởng cho Admin</button>
+          </div>
+          <div class="admin-player-list" id="adminPlayerList">
+            <div style="text-align:center; color:#94a3b8; font-size:0.76rem; padding:1rem;">Đang tải danh sách người chơi...</div>
+          </div>
+        </div>
+
+        <!-- TAB 2: THÔNG BÁO TOÀN SERVER & SỰ KIỆN -->
+        <div class="admin-section" id="adminSec-events">
+          <label for="adminAnnouncementInput">Thông báo chạy trên đầu trang của tất cả người chơi</label>
+          <input type="text" id="adminAnnouncementInput" maxlength="160" placeholder="Ví dụ: Sự kiện x2 quà Giáng Sinh lúc 20:00 tối nay!">
+          <div class="modal-actions" style="margin-bottom:1rem;">
+            <button type="button" class="btn btn-primary" id="adminPublishNewsBtn"><i class="fas fa-bullhorn"></i> Đăng thông báo</button>
+            <button type="button" class="btn btn-secondary" id="adminClearNewsBtn">Gỡ thông báo</button>
+          </div>
+
+          <div class="id-shield-box" style="border-color:rgba(239,68,68,0.4);">
+            <strong style="color:#fca5a5;">Quản lý Mùa Giải Đấu Trường</strong>
+            <p style="margin:0.3rem 0 0.6rem; color:#cbd5e1;">Đặt lại toàn bộ BTC và Sao của tất cả người chơi về 0 để bắt đầu mùa đua top mới.</p>
+            <button type="button" class="btn-danger-sm" id="adminResetSeasonBtn"><i class="fas fa-triangle-exclamation"></i> Reset Bảng Xếp Hạng Mùa Mới</button>
+          </div>
+        </div>
+
+        <!-- TAB 3: ĐỔI MẬT KHẨU ADMIN -->
+        <div class="admin-section" id="adminSec-security">
+          <label for="adminNewPassInput">Mật khẩu Admin mới (tối thiểu 6 ký tự)</label>
+          <input type="password" id="adminNewPassInput" placeholder="Nhập mật khẩu mới...">
+          <button type="button" class="btn btn-primary" id="adminSaveNewPassBtn" style="width:100%;">
+            <i class="fas fa-floppy-disk"></i> Cập nhật mật khẩu Admin
+          </button>
+          <div style="margin-top:0.85rem; text-align:right;">
+            <button type="button" class="btn-danger-sm" id="adminLogoutBtn">Đăng xuất quyền Admin</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // =========================================================================
+    // CẤU HÌNH SUPABASE REALTIME ARENA
+    // =========================================================================
+    const SUPABASE_URL = 'https://wvemdmnjbjbvtprftoxp.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Z2cEPMD6zwaVXG5HUjBgfw_YrSHhiOG';
+
+    const STORAGE_KEY = 'bitminer_xmas_online_v2';
+    const PRESTIGE_THRESHOLD = 0.00010000;
+
+    const AVATAR_COLORS = [
+      'linear-gradient(135deg, #38bdf8, #bae6fd)',
+      'linear-gradient(135deg, #ef4444, #fca5a5)',
+      'linear-gradient(135deg, #22c55e, #86efac)',
+      'linear-gradient(135deg, #facc15, #fef08a)',
+      'linear-gradient(135deg, #f97316, #fdba74)',
+      'linear-gradient(135deg, #e879f9, #f5d0fe)'
+    ];
+
+    const UPGRADES_CONFIG = [
+      { id: 'gpu', name: 'Máy Đào Băng Giá', icon: 'fa-snowflake', baseCost: 0.00001000, costMult: 1.55, maxLevel: 25, desc: '+25% tốc độ giải khối mỗi cấp' },
+      { id: 'asic', name: 'Lò Sưởi ASIC Tinh Thể', icon: 'fa-gem', baseCost: 0.00002000, costMult: 1.65, maxLevel: 25, desc: '+0.00000150 BTC thưởng mỗi khối' },
+      { id: 'cooling', name: 'Động Cơ Tuần Lộc', icon: 'fa-sleigh', baseCost: 0.00003500, costMult: 1.75, maxLevel: 10, desc: '+4s thời gian hiệu lực Boost x2' },
+      { id: 'elf', name: 'Yêu Tinh Tuyết Tự Động', icon: 'fa-wand-magic-sparkles', baseCost: 0.00004500, costMult: 1.8, maxLevel: 10, desc: 'Tự động kích xung +1.5% mỗi 2 giây' }
+    ];
+
+    const QUESTS_CONFIG = [
+      { id: 'q_blocks', name: 'Giải thành công 5 khối đầu tiên', icon: 'fa-cube', target: 5, reward: 0.00001500, metric: 'blocksSolved' },
+      { id: 'q_boost', name: 'Kích hoạt Tuần lộc Boost x2 3 lần', icon: 'fa-sleigh', target: 3, reward: 0.00002000, metric: 'boostCount' },
+      { id: 'q_cheer', name: 'Gửi lời chúc Giáng Sinh 3 lần', icon: 'fa-gift', target: 3, reward: 0.00001800, metric: 'cheersSent' },
+      { id: 'q_top5', name: 'Lọt vào Top 5 bảng xếp hạng', icon: 'fa-crown', target: 5, reward: 0.00005000, metric: 'bestRank' }
+    ];
+
+    const fallbackBots = [
+      { id: 'bot-1', name: 'FrostKing', tag: '0001', total: 0.00018500, session: 0.00004200, color: AVATAR_COLORS[0], status: '🤖 Mẫu · Đang đào', prevRank: 1, isBot: true, isAdmin: false },
+      { id: 'bot-2', name: 'RudolphX', tag: '0002', total: 0.00015200, session: 0.00003600, color: AVATAR_COLORS[1], status: '🤖 Mẫu · Boost x2', prevRank: 2, isBot: true, isAdmin: false },
+      { id: 'bot-3', name: 'SnowQueen', tag: '0003', total: 0.00012800, session: 0.00003100, color: AVATAR_COLORS[5], status: '🤖 Mẫu · Đang đào', prevRank: 3, isBot: true, isAdmin: false }
+    ];
+
+    function generateUUID() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+      });
+    }
+
+    function deriveTagFromId(uuid) {
+      return uuid.replace(/-/g, '').slice(0, 4).toUpperCase();
+    }
+
+    const state = {
+      name: 'SantaMiner',
+      playerId: '',
+      secretKey: '',
+      playerTagCode: '',
+      colorIndex: 0,
+      soundEnabled: true,
+      songIndex: 0,
+      balance: 0,
+      totalEarned: 0,
+      sessionMined: 0,
+      blocksSolved: 0,
+      boostCount: 0,
+      cheersSent: 0,
+      cheersLeft: 3,
+      cheerResetDate: new Date().toDateString(),
+      prestigeStars: 0,
+      lastKnownCheersReceived: 0,
+      isAdmin: false,
+      adminPasscode: '',
+      globalAnnouncement: '',
+      bestRank: 99,
+      prevRank: 99,
+      isMining: false,
+      progress: 0,
+      boostActive: false,
+      boostTimer: 0,
+      activeTab: 'total',
+      upgrades: { gpu: 0, asic: 0, cooling: 0, elf: 0 },
+      completedQuests: {},
+      history: [],
+      onlinePlayers: [],
+      isOnlineConnected: false,
+      savedAt: Date.now()
+    };
+
+    let offlineEarnedNotice = 0;
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (saved) {
+        Object.assign(state, saved, {
+          isMining: false,
+          progress: Number(saved.progress || 0),
+          activeTab: saved.activeTab || 'total',
+          boostActive: false,
+          boostTimer: 0,
+          isOnlineConnected: false,
+          upgrades: { gpu: 0, asic: 0, cooling: 0, elf: 0, ...(saved.upgrades || {}) },
+          completedQuests: saved.completedQuests || {}
+        });
+
+        const today = new Date().toDateString();
+        if (state.cheerResetDate !== today) {
+          state.cheerResetDate = today;
+          state.cheersLeft = 3;
+        }
+
+        if (saved.savedAt && (saved.upgrades?.gpu > 0 || saved.upgrades?.elf > 0 || saved.blocksSolved > 0)) {
+          const elapsedSec = Math.min(4 * 3600, Math.max(0, (Date.now() - saved.savedAt) / 1000));
+          if (elapsedSec >= 60) {
+            const baseDuration = 12 / (1 + (state.upgrades.gpu || 0) * 0.25);
+            const rewardPerBlock = (0.00000250 + (state.upgrades.asic || 0) * 0.00000150) * (1 + (state.prestigeStars || 0) * 0.5);
+            const offlineGain = Number(((elapsedSec / baseDuration) * rewardPerBlock * 0.35).toFixed(8));
+            if (offlineGain > 0) {
+              state.balance = Number((state.balance + offlineGain).toFixed(8));
+              state.totalEarned = Number((state.totalEarned + offlineGain).toFixed(8));
+              state.sessionMined = Number((state.sessionMined + offlineGain).toFixed(8));
+              offlineEarnedNotice = offlineGain;
+            }
+          }
+        }
+      }
+    } catch (e) {}
+
+    if (!state.playerId) state.playerId = generateUUID();
+    if (!state.secretKey) state.secretKey = generateUUID() + '-' + generateUUID().slice(0, 8);
+    state.playerTagCode = deriveTagFromId(state.playerId);
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          name: state.name,
+          playerId: state.playerId,
+          secretKey: state.secretKey,
+          playerTagCode: state.playerTagCode,
+          colorIndex: state.colorIndex,
+          soundEnabled: state.soundEnabled,
+          songIndex: state.songIndex,
+          balance: state.balance,
+          totalEarned: state.totalEarned,
+          sessionMined: state.sessionMined,
+          blocksSolved: state.blocksSolved,
+          boostCount: state.boostCount,
+          cheersSent: state.cheersSent,
+          cheersLeft: state.cheersLeft,
+          cheerResetDate: state.cheerResetDate,
+          prestigeStars: state.prestigeStars,
+          lastKnownCheersReceived: state.lastKnownCheersReceived,
+          isAdmin: state.isAdmin,
+          adminPasscode: state.adminPasscode,
+          bestRank: state.bestRank,
+          prevRank: state.prevRank,
+          upgrades: state.upgrades,
+          completedQuests: state.completedQuests,
+          history: state.history.slice(0, 20),
+          progress: state.progress,
+          activeTab: state.activeTab,
+          savedAt: Date.now()
+        }));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 60FPS GPU CANVAS PARTICLE & SHOCKWAVE ENGINE (ZERO DOM LAG)
+    // =========================================================================
+    const fxCanvas = document.getElementById('fxCanvas');
+    const fxCtx = fxCanvas.getContext('2d');
+    const fxParticles = [];
+    const fxWaves = [];
+    const fxTexts = [];
+    let fxAnimRunning = false;
+
+    function resizeFxCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      fxCanvas.width = window.innerWidth * dpr;
+      fxCanvas.height = window.innerHeight * dpr;
+      fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeFxCanvas);
+    resizeFxCanvas();
+
+    function startFxLoop() {
+      if (fxAnimRunning) return;
+      fxAnimRunning = true;
+      let lastTime = performance.now();
+
+      function frame(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+        // Shockwaves
+        for (let i = fxWaves.length - 1; i >= 0; i--) {
+          const w = fxWaves[i];
+          w.life += dt;
+          if (w.life >= w.maxLife) {
+            fxWaves.splice(i, 1);
+            continue;
+          }
+          const t = w.life / w.maxLife;
+          const r = 36 + t * 68;
+          fxCtx.save();
+          fxCtx.beginPath();
+          fxCtx.arc(w.x, w.y, r, 0, Math.PI * 2);
+          fxCtx.strokeStyle = `rgba(186, 230, 253, ${(1 - t) * 0.85})`;
+          fxCtx.lineWidth = 2.5 * (1 - t);
+          fxCtx.stroke();
+          fxCtx.restore();
+        }
+
+        // Ice shards
+        for (let i = fxParticles.length - 1; i >= 0; i--) {
+          const p = fxParticles[i];
+          p.life += dt;
+          if (p.life >= p.maxLife) {
+            fxParticles.splice(i, 1);
+            continue;
+          }
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 180 * dt;
+          p.rot += p.vRot * dt;
+          const alpha = 1 - (p.life / p.maxLife);
+
+          fxCtx.save();
+          fxCtx.translate(p.x, p.y);
+          fxCtx.rotate(p.rot);
+          fxCtx.globalAlpha = alpha;
+          fxCtx.fillStyle = p.color;
+          fxCtx.beginPath();
+          fxCtx.moveTo(0, -p.size);
+          fxCtx.lineTo(p.size * 0.7, 0);
+          fxCtx.lineTo(0, p.size);
+          fxCtx.lineTo(-p.size * 0.7, 0);
+          fxCtx.closePath();
+          fxCtx.fill();
+          fxCtx.restore();
+        }
+
+        // Floating texts
+        for (let i = fxTexts.length - 1; i >= 0; i--) {
+          const ft = fxTexts[i];
+          ft.life += dt;
+          if (ft.life >= ft.maxLife) {
+            fxTexts.splice(i, 1);
+            continue;
+          }
+          ft.y -= 62 * dt;
+          const alpha = 1 - Math.pow(ft.life / ft.maxLife, 1.4);
+
+          fxCtx.save();
+          fxCtx.globalAlpha = alpha;
+          fxCtx.font = '800 13px "JetBrains Mono", "Be Vietnam Pro", sans-serif';
+          fxCtx.textAlign = 'center';
+          fxCtx.fillStyle = 'rgba(4, 14, 20, 0.85)';
+          fxCtx.fillText(ft.text, ft.x + 1, ft.y + 1);
+          fxCtx.fillStyle = ft.color;
+          fxCtx.fillText(ft.text, ft.x, ft.y);
+          fxCtx.restore();
+        }
+
+        if (fxParticles.length > 0 || fxWaves.length > 0 || fxTexts.length > 0) {
+          requestAnimationFrame(frame);
+        } else {
+          fxAnimRunning = false;
+        }
+      }
+
+      requestAnimationFrame(frame);
+    }
+
+    function spawnFloatingText(text, x, y, color = '#bae6fd') {
+      if (fxTexts.length > 18) fxTexts.shift();
+      fxTexts.push({ text, x, y, color, life: 0, maxLife: 0.75 });
+      startFxLoop();
+    }
+
+    function spawnIceShards(x, y, count = 7) {
+      const colors = ['#ffffff', '#e0f2fe', '#7dd3fc', '#38bdf8', '#facc15'];
+      for (let i = 0; i < count; i++) {
+        if (fxParticles.length > 90) fxParticles.shift();
+        const angle = (Math.PI * 2 * i) / count + (Math.random() * 0.5);
+        const speed = 70 + Math.random() * 110;
+        fxParticles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 40,
+          size: 4 + Math.random() * 3.5,
+          rot: Math.random() * Math.PI,
+          vRot: (Math.random() - 0.5) * 10,
+          color: colors[i % colors.length],
+          life: 0,
+          maxLife: 0.55 + Math.random() * 0.2
+        });
+      }
+      startFxLoop();
+    }
+
+    function spawnFrostShockwave(x, y) {
+      if (fxWaves.length > 8) fxWaves.shift();
+      fxWaves.push({ x, y, life: 0, maxLife: 0.45 });
+      startFxLoop();
+    }
+
+    function initSnowfall() {
+      const layer = document.getElementById('snowLayer');
+      const flakes = ['❄', '❅', '✦', '•'];
+      const count = window.innerWidth < 600 ? 16 : 26;
+      for (let i = 0; i < count; i++) {
+        const span = document.createElement('span');
+        span.className = 'snowflake';
+        span.textContent = flakes[i % flakes.length];
+        span.style.left = `${Math.random() * 100}%`;
+        span.style.fontSize = `${0.68 + Math.random() * 0.72}rem`;
+        span.style.animationDuration = `${8 + Math.random() * 9}s`;
+        span.style.animationDelay = `${Math.random() * 8}s`;
+        layer.appendChild(span);
+      }
+    }
+
+    // =========================================================================
+    // SUPABASE MULTIPLAYER + ADMIN ENGINE
+    // =========================================================================
+    let sbClient = null;
+    let syncInFlight = false;
+    let pendingSync = false;
+    let syncDebounceTimer = null;
+
+    function setConnectionStatus(online, labelText) {
+      state.isOnlineConnected = online;
+      const badge = document.getElementById('arenaStatusBadge');
+      const footerLabel = document.getElementById('networkModeLabel');
+      const tickerBox = document.getElementById('arenaTickerBox');
+
+      if (state.globalAnnouncement) {
+        tickerBox.classList.add('has-announcement');
+        badge.textContent = '📢 ADMIN';
+        badge.className = 'ticker-badge admin-news';
+        document.getElementById('arenaTickerMsg').textContent = state.globalAnnouncement;
+      } else {
+        tickerBox.classList.remove('has-announcement');
+        if (online) {
+          badge.textContent = '🌐 ONLINE REALTIME';
+          badge.className = 'ticker-badge';
+        } else {
+          badge.textContent = '📡 CHẾ ĐỘ CỤC BỘ';
+          badge.className = 'ticker-badge offline';
+        }
+      }
+
+      if (online) {
+        footerLabel.innerHTML = '<i class="fas fa-wifi" style="color:#4ade80;"></i> Đấu trường Online Trực tiếp';
+      } else {
+        footerLabel.innerHTML = `<i class="fas fa-hard-drive" style="color:#facc15;"></i> ${labelText || 'Đang chờ kết nối server'}`;
+      }
+    }
+
+    function scheduleServerSync() {
+      if (syncDebounceTimer) return;
+      syncDebounceTimer = setTimeout(() => {
+        syncDebounceTimer = null;
+        syncToServer();
+      }, 1500);
+    }
+
+    async function syncToServer() {
+      if (!sbClient) return;
+      if (syncInFlight) {
+        pendingSync = true;
+        return;
+      }
+      syncInFlight = true;
+      try {
+        const { data, error } = await sbClient.rpc('upsert_arena_player', {
+          p_id: state.playerId,
+          p_secret_key: state.secretKey,
+          p_username: state.name,
+          p_tag: state.playerTagCode,
+          p_color_index: state.colorIndex,
+          p_balance: state.balance,
+          p_total_earned: state.totalEarned,
+          p_session_mined: state.sessionMined,
+          p_blocks_solved: state.blocksSolved,
+          p_prestige_stars: state.prestigeStars,
+          p_is_mining: state.isMining,
+          p_is_boosted: state.boostActive
+        });
+
+        if (error) throw error;
+        if (data) {
+          if (data.is_banned) {
+            state.isMining = false;
+            showToast('Tài khoản này đã bị Quản trị viên tạm khóa!', false);
+            return;
+          }
+          if (data.ok) {
+            if (typeof data.is_admin === 'boolean' && data.is_admin !== state.isAdmin) {
+              state.isAdmin = data.is_admin;
+              updateAdminUI();
+              saveState();
+            }
+            setConnectionStatus(true);
+
+            // Đồng bộ nếu Admin vừa cộng/trừ BTC hoặc Sao cho bạn
+            const srvBal = Number(data.server_balance ?? state.balance);
+            const srvStars = Number(data.server_stars ?? state.prestigeStars);
+            if (Math.abs(srvBal - state.balance) > 0.0005 || srvStars > state.prestigeStars) {
+              state.balance = srvBal;
+              state.totalEarned = Math.max(state.totalEarned, Number(data.server_total ?? state.totalEarned));
+              state.prestigeStars = srvStars;
+              updateProfileUI();
+              updateStatsUI();
+              renderShop();
+              saveState();
+            }
+
+            const serverCheers = Number(data.cheers_received || 0);
+            if (serverCheers > (state.lastKnownCheersReceived || 0)) {
+              const diff = serverCheers - (state.lastKnownCheersReceived || 0);
+              const bonusFromOthers = Number((diff * 0.00000300).toFixed(8));
+              state.lastKnownCheersReceived = serverCheers;
+              state.balance = Number((state.balance + bonusFromOthers).toFixed(8));
+              state.totalEarned = Number((state.totalEarned + bonusFromOthers).toFixed(8));
+              state.sessionMined = Number((state.sessionMined + bonusFromOthers).toFixed(8));
+              addHistory(bonusFromOthers, `Nhận ${diff} lời chúc`);
+              updateStatsUI();
+              renderShop();
+              saveState();
+              showToast(`Bạn vừa nhận được ${diff} lời chúc Giáng Sinh (+${bonusFromOthers.toFixed(8)} BTC)! 🎁`, true);
+            }
+          }
+        }
+      } catch (err) {
+        setConnectionStatus(false, 'Chưa chạy SQL trên Supabase');
+      } finally {
+        syncInFlight = false;
+        if (pendingSync) {
+          pendingSync = false;
+          syncToServer();
+        }
+      }
+    }
+
+    async function fetchGlobalConfig() {
+      if (!sbClient) return;
+      try {
+        const { data, error } = await sbClient
+          .from('arena_config')
+          .select('global_announcement')
+          .eq('id', 1)
+          .maybeSingle();
+        if (!error && data) {
+          state.globalAnnouncement = data.global_announcement || '';
+          setConnectionStatus(state.isOnlineConnected);
+        }
+      } catch (e) {}
+    }
+
+    async function fetchOnlineLeaderboard() {
+      if (!sbClient) return;
+      try {
+        const { data, error } = await sbClient
+          .from('arena_players')
+          .select('id, username, tag, color_index, total_earned, session_mined, prestige_stars, is_mining, is_boosted, is_admin, is_banned, updated_at')
+          .eq('is_banned', false)
+          .order('total_earned', { ascending: false })
+          .limit(100);
+
+        if (error) throw error;
+        setConnectionStatus(true);
+
+        const prevRanks = {};
+        state.onlinePlayers.forEach((p, idx) => { prevRanks[p.id] = idx + 1; });
+
+        state.onlinePlayers = (data || [])
+          .filter(row => row.id !== state.playerId)
+          .map((row, idx) => {
+            const isRecent = (Date.now() - new Date(row.updated_at).getTime()) < 90000;
+            let statusText = '💤 Ngoại tuyến';
+            if (isRecent) {
+              statusText = row.is_mining
+                ? (row.is_boosted ? '🦌 Tuần lộc Boost x2' : `⛏ Đang đào · ⭐${row.prestige_stars || 0}`)
+                : `❄️ Đang nghỉ · ⭐${row.prestige_stars || 0}`;
+            } else {
+              statusText = `⭐ ${row.prestige_stars || 0} Sao Giáng Sinh`;
+            }
+            return {
+              id: row.id,
+              name: row.username || 'SantaMiner',
+              tag: row.tag || deriveTagFromId(row.id),
+              total: Number(row.total_earned || 0),
+              session: Number(row.session_mined || 0),
+              color: AVATAR_COLORS[(row.color_index || 0) % AVATAR_COLORS.length],
+              status: statusText,
+              prevRank: prevRanks[row.id] || (idx + 1),
+              isAdmin: Boolean(row.is_admin),
+              isBot: false
+            };
+          });
+
+        renderLeaderboard();
+      } catch (err) {
+        setConnectionStatus(false, 'Chưa kết nối bảng online');
+      }
+    }
+
+    function initSupabaseRealtime() {
+      if (!window.supabase?.createClient) {
+        setConnectionStatus(false, 'Không tải được thư viện mạng');
+        return;
+      }
+      sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+      sbClient
+        .channel('arena-realtime-channel')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'arena_players' }, () => {
+          fetchOnlineLeaderboard();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'arena_config' }, () => {
+          fetchGlobalConfig();
+        })
+        .subscribe();
+
+      syncToServer().then(() => {
+        fetchGlobalConfig();
+        fetchOnlineLeaderboard();
+      });
+    }
+
+    // =========================================================================
+    // WARM CHRISTMAS MUSIC BOX & CELESTA SYNTHESIZER
+    // =========================================================================
+    const NOTE_FREQS = {
+      G3: 196.00, A3: 220.00, B3: 246.94,
+      C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, Bb4: 466.16, B4: 493.88,
+      C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00, B5: 987.77, C6: 1046.50
+    };
+
+    const CHRISTMAS_SONGS = [
+      {
+        title: 'Silent Night (Đêm Thánh Vô Cùng)',
+        shortTitle: 'Silent Night',
+        tempo: 96,
+        notes: [
+          ['G4',1.5,'C4'],['A4',0.5,'C4'],['G4',1,'C4'],['E4',3,'C4'],
+          ['G4',1.5,'C4'],['A4',0.5,'C4'],['G4',1,'C4'],['E4',3,'C4'],
+          ['D5',2,'G3'],['D5',1,'G3'],['B4',3,'G3'],
+          ['C5',2,'C4'],['C5',1,'C4'],['G4',3,'C4'],
+          ['A4',2,'F4'],['A4',1,'F4'],['C5',1.5,'F4'],['B4',0.5,'F4'],['A4',1,'F4'],
+          ['G4',1.5,'C4'],['A4',0.5,'C4'],['G4',1,'C4'],['E4',3,'C4'],
+          ['A4',2,'F4'],['A4',1,'F4'],['C5',1.5,'F4'],['B4',0.5,'F4'],['A4',1,'F4'],
+          ['G4',1.5,'C4'],['A4',0.5,'C4'],['G4',1,'C4'],['E4',3,'C4'],
+          ['D5',2,'G3'],['D5',1,'G3'],['F5',1.5,'G3'],['D5',0.5,'G3'],['B4',1,'G3'],
+          ['C5',3,'C4'],['E5',3,'C4'],
+          ['C5',1.5,'C4'],['G4',0.5,'G3'],['E4',1,'G3'],['G4',1.5,'G3'],['F4',0.5,'G3'],['D4',1,'G3'],
+          ['C4',4.5,'C4']
+        ]
+      },
+      {
+        title: 'We Wish You a Merry Christmas',
+        shortTitle: 'Merry Xmas',
+        tempo: 118,
+        notes: [
+          ['D4',1,'G3'],['G4',1,'G3'],['G4',0.5,'G3'],['A4',0.5,'G3'],['G4',0.5,'G3'],['F4',0.5,'G3'],
+          ['E4',1,'C4'],['E4',1,'C4'],['E4',1,'C4'],
+          ['A4',1,'A3'],['A4',0.5,'A3'],['B4',0.5,'A3'],['A4',0.5,'A3'],['G4',0.5,'A3'],
+          ['F4',1,'D4'],['D4',1,'D4'],['D4',1,'D4'],
+          ['B4',1,'G3'],['B4',0.5,'G3'],['C5',0.5,'G3'],['B4',0.5,'G3'],['A4',0.5,'G3'],
+          ['G4',1,'E4'],['E4',1,'E4'],['D4',0.5,'C4'],['D4',0.5,'C4'],
+          ['E4',1,'C4'],['A4',1,'D4'],['F4',1,'D4'],['G4',3,'G3']
+        ]
+      },
+      {
+        title: 'O Christmas Tree (O Tannenbaum)',
+        shortTitle: 'O Tannenbaum',
+        tempo: 104,
+        notes: [
+          ['C4',1,'F3'],['F4',1.5,'F3'],['F4',0.5,'F3'],['F4',1.5,'F3'],['G4',0.5,'C4'],
+          ['A4',1.5,'F3'],['A4',0.5,'F3'],['A4',1.5,'F3'],['A4',0.5,'F3'],
+          ['G4',0.5,'C4'],['A4',0.5,'C4'],['Bb4',1,'C4'],['E4',1,'C4'],['G4',1,'C4'],['F4',2,'F3'],
+          ['C5',0.5,'F3'],['C5',0.5,'F3'],['A4',0.5,'F3'],['D5',1.5,'Bb4'],['C5',0.5,'Bb4'],
+          ['C5',0.5,'F3'],['Bb4',0.5,'F3'],['Bb4',1.5,'Bb4'],['Bb4',0.5,'Bb4'],['G4',0.5,'C4'],['C5',1.5,'C4'],
+          ['Bb4',0.5,'C4'],['Bb4',0.5,'C4'],['A4',0.5,'F3'],['A4',2,'F3']
+        ]
+      }
+    ];
+
+    let audioCtx = null;
+    let musicLoopTimer = null;
+    let currentNoteIdx = 0;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playVelvetCelesta(freq, durationSec, volume = 0.042) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      const osc1 = ctx.createOscillator();
+      const gain1 = ctx.createGain();
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(freq, now);
+      gain1.gain.setValueAtTime(0.0001, now);
+      gain1.gain.linearRampToValueAtTime(volume, now + 0.03);
+      gain1.gain.exponentialRampToValueAtTime(0.0001, now + Math.max(0.55, durationSec * 1.55));
+      osc1.connect(gain1);
+      gain1.connect(ctx.destination);
+      osc1.start(now);
+      osc1.stop(now + Math.max(0.6, durationSec * 1.6));
+    }
+
+    function playCozyBassPad(freq, durationSec) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.022, now + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec * 1.5);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + durationSec * 1.55);
+    }
+
+    function stepChristmasSong() {
+      if (!state.soundEnabled) return;
+      const song = CHRISTMAS_SONGS[state.songIndex % CHRISTMAS_SONGS.length];
+      const [noteName, beats, bassName] = song.notes[currentNoteIdx % song.notes.length];
+      const beatSec = 60 / song.tempo;
+      const noteDur = beats * beatSec;
+
+      if (NOTE_FREQS[noteName]) playVelvetCelesta(NOTE_FREQS[noteName], noteDur, 0.042);
+      if (bassName && NOTE_FREQS[bassName] && currentNoteIdx % 2 === 0) {
+        playCozyBassPad(NOTE_FREQS[bassName], noteDur * 1.8);
+      }
+
+      currentNoteIdx++;
+      if (currentNoteIdx >= song.notes.length) {
+        currentNoteIdx = 0;
+        musicLoopTimer = setTimeout(stepChristmasSong, (noteDur + 0.9) * 1000);
+      } else {
+        musicLoopTimer = setTimeout(stepChristmasSong, noteDur * 1000);
+      }
+    }
+
+    function startChristmasMusic() {
+      if (!state.soundEnabled || musicLoopTimer) return;
+      getAudioCtx();
+      document.getElementById('vizBars').classList.add('playing');
+      stepChristmasSong();
+    }
+
+    function stopChristmasMusic() {
+      if (musicLoopTimer) clearTimeout(musicLoopTimer);
+      musicLoopTimer = null;
+      document.getElementById('vizBars').classList.remove('playing');
+    }
+
+    function playTone(freq, duration, type = 'sine', delay = 0, volume = 0.07, slideTo = null) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const start = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, start + duration);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(volume, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + duration + 0.02);
+    }
+
+    let lastTapSoundMs = 0;
+    function playSound(type, comboStep = 0) {
+      if (!state.soundEnabled) return;
+      if (type === 'tap') {
+        const now = performance.now();
+        if (now - lastTapSoundMs < 60) return;
+        lastTapSoundMs = now;
+        const scale = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
+        const freq = scale[comboStep % scale.length];
+        playTone(freq, 0.09, 'sine', 0, 0.065);
+      } else if (type === 'click') {
+        playTone(659.25, 0.08, 'sine', 0, 0.055, 987.77);
+      } else if (type === 'block') {
+        playTone(523.25, 0.22, 'sine', 0.00, 0.08);
+        playTone(659.25, 0.22, 'sine', 0.05, 0.08);
+        playTone(783.99, 0.25, 'sine', 0.10, 0.09);
+        playTone(1046.50, 0.36, 'sine', 0.15, 0.10);
+      } else if (type === 'boost') {
+        playTone(329.63, 0.38, 'triangle', 0.00, 0.07, 1046.50);
+      } else if (type === 'upgrade') {
+        playTone(587.33, 0.12, 'sine', 0.00, 0.08);
+        playTone(783.99, 0.12, 'sine', 0.06, 0.08);
+        playTone(987.77, 0.22, 'sine', 0.12, 0.09);
+      } else if (type === 'prestige') {
+        [523.25, 659.25, 783.99, 1046.50, 1318.51].forEach((f, idx) => {
+          playTone(f, 0.38, 'sine', idx * 0.08, 0.09);
+        });
+      }
+    }
+
+    function vibrateDevice(ms = 20) {
+      if (navigator.vibrate) navigator.vibrate(ms);
+    }
+
+    // GAME MATH
+    function getStarMultiplier() { return 1 + (state.prestigeStars || 0) * 0.5; }
+    function getBlockDuration() {
+      const speedMult = 1 + state.upgrades.gpu * 0.25;
+      const boostMult = state.boostActive ? 2 : 1;
+      return 12 / (speedMult * boostMult);
+    }
+    function getBlockReward() {
+      const base = 0.00000250 + state.upgrades.asic * 0.00000150;
+      return Number((base * getStarMultiplier()).toFixed(8));
+    }
+    function getBoostDuration() { return 20 + state.upgrades.cooling * 4; }
+    function getUpgradeCost(cfg) {
+      const lvl = state.upgrades[cfg.id] || 0;
+      return Number((cfg.baseCost * Math.pow(cfg.costMult, lvl)).toFixed(8));
+    }
+    function getPotentialStars() {
+      if (state.balance < PRESTIGE_THRESHOLD) return 0;
+      return Math.floor(state.balance / PRESTIGE_THRESHOLD);
+    }
+
+    // DOM REFS
+    const miningCard = document.getElementById('miningCard');
+    const bigBtcBtn = document.getElementById('bigBtcBtn');
+    const bigBtcVisual = document.getElementById('bigBtcVisual');
+    const comboPill = document.getElementById('comboPill');
+    const statusBadge = document.getElementById('statusBadge');
+    const statusText = document.getElementById('statusText');
+    const hashrateDisplay = document.getElementById('hashrateDisplay');
+    const statHashrate = document.getElementById('statHashrate');
+    const statHashSub = document.getElementById('statHashSub');
+    const progressFill = document.getElementById('progressFill');
+    const progressPercent = document.getElementById('progressPercent');
+    const blockMeta = document.getElementById('blockMeta');
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const boostBtn = document.getElementById('boostBtn');
+    const boostText = document.getElementById('boostText');
+    const walletBalance = document.getElementById('walletBalance');
+    const sessionMined = document.getElementById('sessionMined');
+    const blocksSolvedText = document.getElementById('blocksSolvedText');
+    const myRankDisplay = document.getElementById('myRankDisplay');
+    const historyList = document.getElementById('historyList');
+    const historyCount = document.getElementById('historyCount');
+    const lbList = document.getElementById('lbList');
+    const lbTabDesc = document.getElementById('lbTabDesc');
+    const headerName = document.getElementById('headerName');
+    const headerTagCode = document.getElementById('headerTagCode');
+    const headerAvatar = document.getElementById('headerAvatar');
+    const soundToggleBtn = document.getElementById('soundToggleBtn');
+    const soundIcon = document.getElementById('soundIcon');
+    const songChipText = document.getElementById('songChipText');
+    const nextSongBtn = document.getElementById('nextSongBtn');
+    const currentSongLabel = document.getElementById('currentSongLabel');
+    const shopList = document.getElementById('shopList');
+    const questsList = document.getElementById('questsList');
+    const questProgressSummary = document.getElementById('questProgressSummary');
+    const goldenEventBanner = document.getElementById('goldenEventBanner');
+    const claimGoldenBtn = document.getElementById('claimGoldenBtn');
+    const starBadge = document.getElementById('starBadge');
+    const prestigeBtn = document.getElementById('prestigeBtn');
+    const prestigeGainPreview = document.getElementById('prestigeGainPreview');
+    const cheerQuotaBadge = document.getElementById('cheerQuotaBadge');
+    const arenaTickerMsg = document.getElementById('arenaTickerMsg');
+
+    function showToast(msg, isSuccess = false) {
+      const container = document.getElementById('toastContainer');
+      while (container.children.length >= 2) container.firstChild.remove();
+      const toast = document.createElement('div');
+      toast.className = 'toast' + (isSuccess ? ' success' : '');
+      toast.innerHTML = `<i class="fas ${isSuccess ? 'fa-gift' : 'fa-snowflake'}"></i><span>${msg}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s';
+        setTimeout(() => toast.remove(), 250);
+      }, 2200);
+    }
+
+    function updateProgressBarUI() {
+      const pct = Math.max(0, Math.min(100, state.progress));
+      progressFill.style.width = `${pct}%`;
+      progressPercent.textContent = `${Math.floor(pct)}%`;
+    }
+
+    function updateSoundUI() {
+      const song = CHRISTMAS_SONGS[state.songIndex % CHRISTMAS_SONGS.length];
+      currentSongLabel.textContent = song.title;
+      songChipText.textContent = song.shortTitle;
+      if (state.soundEnabled) {
+        soundToggleBtn.classList.remove('muted');
+        soundIcon.className = 'fas fa-music';
+        if (musicLoopTimer) document.getElementById('vizBars').classList.add('playing');
+      } else {
+        soundToggleBtn.classList.add('muted');
+        soundIcon.className = 'fas fa-volume-xmark';
+        document.getElementById('vizBars').classList.remove('playing');
+      }
+    }
+
+    soundToggleBtn.addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      updateSoundUI();
+      if (state.soundEnabled) {
+        playSound('click');
+        startChristmasMusic();
+        showToast(`Đang phát: ${CHRISTMAS_SONGS[state.songIndex].title} 🎵`);
+      } else {
+        stopChristmasMusic();
+        showToast('Đã tắt nhạc nền & hiệu ứng âm thanh');
+      }
+      saveState();
+    });
+
+    function switchNextSong() {
+      state.songIndex = (state.songIndex + 1) % CHRISTMAS_SONGS.length;
+      currentNoteIdx = 0;
+      state.soundEnabled = true;
+      updateSoundUI();
+      stopChristmasMusic();
+      playSound('click');
+      startChristmasMusic();
+      saveState();
+      showToast(`Đổi nhạc: ${CHRISTMAS_SONGS[state.songIndex].title} 🎶`, true);
+    }
+
+    nextSongBtn.addEventListener('click', switchNextSong);
+    songChipText.addEventListener('click', switchNextSong);
+
+    document.addEventListener('pointerdown', function startMusicAfterGesture() {
+      if (state.soundEnabled) startChristmasMusic();
+      document.removeEventListener('pointerdown', startMusicAfterGesture);
+    }, { once: true });
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    }
+
+    function updateAdminUI() {
+      const crown = document.getElementById('headerAdminBadge');
+      const quickBtn = document.getElementById('openAdminQuickBtn');
+      if (state.isAdmin) {
+        crown.classList.add('active');
+        quickBtn.classList.add('active');
+      } else {
+        crown.classList.remove('active');
+        quickBtn.classList.remove('active');
+      }
+    }
+
+    function updateProfileUI() {
+      headerName.textContent = state.name;
+      headerTagCode.textContent = `#${state.playerTagCode}`;
+      headerAvatar.textContent = state.name.charAt(0).toUpperCase();
+      headerAvatar.style.background = AVATAR_COLORS[state.colorIndex];
+      const bonusPct = Math.round((state.prestigeStars || 0) * 50);
+      starBadge.textContent = `⭐ ${state.prestigeStars || 0} Sao (+${bonusPct}%)`;
+      updateAdminUI();
+
+      const publicTagPreview = document.getElementById('publicTagPreview');
+      if (publicTagPreview) publicTagPreview.textContent = `${state.name}#${state.playerTagCode}`;
+      const secretKeyDisplay = document.getElementById('secretKeyDisplay');
+      if (secretKeyDisplay) secretKeyDisplay.textContent = state.secretKey;
+    }
+
+    function renderHistory() {
+      historyCount.textContent = state.history.length;
+      if (state.history.length === 0) {
+        historyList.innerHTML = '<li class="empty-msg">Chưa có giao dịch</li>';
+        return;
+      }
+      historyList.innerHTML = state.history.map(item => `
+        <li>
+          <span>${item.label} · ${item.time}</span>
+          <span class="num">+${item.amount.toFixed(8)} BTC</span>
+        </li>
+      `).join('');
+    }
+
+    function addHistory(amount, label) {
+      const timeStr = new Date().toTimeString().slice(0, 8);
+      state.history.unshift({ time: timeStr, amount, label });
+      if (state.history.length > 20) state.history.pop();
+      renderHistory();
+    }
+
+    function updateStatsUI() {
+      walletBalance.textContent = state.balance.toFixed(8);
+      sessionMined.innerHTML = `${state.totalEarned.toFixed(8)} <small>BTC</small>`;
+      blocksSolvedText.textContent = `${state.blocksSolved} khối đã giải`;
+
+      const duration = getBlockDuration();
+      const reward = getBlockReward();
+      blockMeta.textContent = `Thời gian khối: ${duration.toFixed(1)}s · Thưởng: ${reward.toFixed(8)} BTC`;
+
+      const gainStars = getPotentialStars();
+      prestigeGainPreview.textContent = `+${gainStars} ⭐`;
+      prestigeBtn.disabled = gainStars <= 0;
+
+      cheerQuotaBadge.textContent = `🎁 ${state.cheersLeft}/3 lượt chúc`;
+
+      if (state.isMining) {
+        const baseHash = Math.round((240 * (1 + state.upgrades.gpu * 0.25)) * (state.boostActive ? 2 : 1));
+        const jitter = Math.floor(Math.random() * 14) - 7;
+        const currentHash = baseHash + jitter;
+        hashrateDisplay.textContent = `${currentHash} H/s`;
+        statHashrate.innerHTML = `${currentHash} <small>H/s</small>`;
+        statHashSub.textContent = state.boostActive ? 'Tuần lộc đang kéo tốc độ x2!' : 'Xưởng tuyết đang giải khối ổn định';
+        statHashSub.style.color = state.boostActive ? '#fca5a5' : '#4ade80';
+      } else {
+        hashrateDisplay.textContent = '0 H/s';
+        statHashrate.innerHTML = `0 <small>H/s</small>`;
+        statHashSub.textContent = 'Công suất mô phỏng đang nghỉ';
+        statHashSub.style.color = '#94a3b8';
+      }
+    }
+
+    function renderShop() {
+      shopList.innerHTML = UPGRADES_CONFIG.map(cfg => {
+        const lvl = state.upgrades[cfg.id] || 0;
+        const isMax = lvl >= cfg.maxLevel;
+        const cost = getUpgradeCost(cfg);
+        const canBuy = !isMax && state.balance >= cost;
+        return `
+          <div class="shop-item">
+            <div class="shop-icon"><i class="fas ${cfg.icon}"></i></div>
+            <div class="shop-info">
+              <div class="shop-name">
+                <span>${cfg.name}</span>
+                <span class="shop-lvl num">Cấp ${lvl}/${cfg.maxLevel}</span>
+              </div>
+              <div class="shop-desc">${cfg.desc}</div>
+            </div>
+            <button class="shop-btn ${isMax ? 'owned' : ''}" data-upgrade="${cfg.id}" ${!canBuy ? 'disabled' : ''}>
+              ${isMax ? 'Tối đa' : `Nâng cấp<span class="cost num">${cost.toFixed(8)}</span>`}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      shopList.querySelectorAll('.shop-btn[data-upgrade]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const id = btn.dataset.upgrade;
+          const cfg = UPGRADES_CONFIG.find(u => u.id === id);
+          const lvl = state.upgrades[id] || 0;
+          const cost = getUpgradeCost(cfg);
+          if (lvl >= cfg.maxLevel || state.balance < cost) return;
+
+          state.balance = Number((state.balance - cost).toFixed(8));
+          state.upgrades[id] = lvl + 1;
+          playSound('upgrade');
+          vibrateDevice(25);
+          spawnFloatingText(`⬆️ ${cfg.name} Lv.${state.upgrades[id]}`, e.clientX, e.clientY, '#86efac');
+          spawnIceShards(e.clientX, e.clientY, 8);
+          showToast(`Đã nâng cấp ${cfg.name} lên Cấp ${state.upgrades[id]}!`, true);
+          updateStatsUI();
+          renderShop();
+          saveState();
+          scheduleServerSync();
+        });
+      });
+    }
+
+    function checkAndRenderQuests() {
+      let doneCount = 0;
+      questsList.innerHTML = QUESTS_CONFIG.map(q => {
+        let currentVal = 0;
+        let isDone = Boolean(state.completedQuests[q.id]);
+
+        if (q.metric === 'blocksSolved') {
+          currentVal = Math.min(q.target, state.blocksSolved);
+          if (!isDone && state.blocksSolved >= q.target) isDone = true;
+        } else if (q.metric === 'boostCount') {
+          currentVal = Math.min(q.target, state.boostCount);
+          if (!isDone && state.boostCount >= q.target) isDone = true;
+        } else if (q.metric === 'cheersSent') {
+          currentVal = Math.min(q.target, state.cheersSent || 0);
+          if (!isDone && (state.cheersSent || 0) >= q.target) isDone = true;
+        } else if (q.metric === 'bestRank') {
+          currentVal = state.bestRank <= q.target ? q.target : 0;
+          if (!isDone && state.bestRank <= q.target) isDone = true;
+        }
+
+        if (isDone && !state.completedQuests[q.id]) {
+          state.completedQuests[q.id] = true;
+          state.balance = Number((state.balance + q.reward).toFixed(8));
+          state.totalEarned = Number((state.totalEarned + q.reward).toFixed(8));
+          state.sessionMined = Number((state.sessionMined + q.reward).toFixed(8));
+          addHistory(q.reward, 'Quà nhiệm vụ');
+          playSound('block');
+          showToast(`Hoàn thành nhiệm vụ lễ hội! +${q.reward.toFixed(8)} BTC`, true);
+          scheduleServerSync();
+        }
+
+        if (isDone) doneCount++;
+        const pct = isDone ? 100 : Math.min(100, Math.round((currentVal / q.target) * 100));
+
+        return `
+          <div class="quest-item ${isDone ? 'done' : ''}">
+            <div class="quest-icon"><i class="fas ${isDone ? 'fa-check' : q.icon}"></i></div>
+            <div class="quest-info">
+              <div class="quest-name">${q.name}</div>
+              <div class="quest-progress-bar">
+                <div class="quest-progress-fill" style="width:${pct}%"></div>
+              </div>
+            </div>
+            <div class="quest-reward num">${isDone ? 'Đã nhận' : `+${q.reward.toFixed(6)}`}</div>
+          </div>
+        `;
+      }).join('');
+
+      questProgressSummary.textContent = `${doneCount}/${QUESTS_CONFIG.length}`;
+    }
+
+    function renderLeaderboard() {
+      const field = state.activeTab === 'total' ? 'total' : 'session';
+      lbTabDesc.textContent = state.activeTab === 'total'
+        ? 'Thứ hạng trực tuyến theo tổng BTC ảo tích lũy. Mỗi người chơi có mã #Tag riêng biệt.'
+        : 'Thứ hạng trực tuyến theo BTC ảo kiếm được trong phiên hiện tại.';
+
+      const others = state.isOnlineConnected ? state.onlinePlayers : fallbackBots;
+
+      const allPlayers = [
+        ...others.map(p => ({ ...p, isMe: false })),
+        {
+          id: state.playerId,
+          name: state.name,
+          tag: state.playerTagCode,
+          total: state.totalEarned,
+          session: state.sessionMined,
+          color: AVATAR_COLORS[state.colorIndex],
+          status: state.isMining ? (state.boostActive ? '🦌 Tuần lộc Boost x2' : `⛏ Đang đào · ⭐${state.prestigeStars || 0}`) : `💤 Đang chờ · ⭐${state.prestigeStars || 0}`,
+          prevRank: state.prevRank,
+          isAdmin: state.isAdmin,
+          isMe: true,
+          isBot: false
+        }
+      ];
+      allPlayers.sort((a, b) => b[field] - a[field]);
+      const myIndex = allPlayers.findIndex(p => p.isMe);
+      const currentRank = myIndex + 1;
+      if (allPlayers.length >= 2 && currentRank < state.bestRank) {
+        state.bestRank = currentRank;
+      }
+      myRankDisplay.innerHTML = `#${currentRank} <small>/ ${allPlayers.length}</small>`;
+      document.getElementById('lbPlayerCount').textContent = allPlayers.length;
+
+      const medals = ['🥇','🥈','🥉'];
+      const podiumClasses = ['first','second','third'];
+      document.getElementById('lbPodium').innerHTML = allPlayers.slice(0,3).map((p,i) => `
+        <div class="podium-card ${podiumClasses[i]} ${p.isMe ? 'is-me' : ''}">
+          <div class="podium-medal">${medals[i]}</div>
+          <div class="podium-name">${escapeHTML(p.name)}#${escapeHTML(p.tag)}</div>
+          <div class="podium-value">${p[field].toFixed(8)} BTC</div>
+        </div>`).join('');
+
+      lbList.innerHTML = allPlayers.map((p, idx) => {
+        const rank = idx + 1;
+        const topClass = rank === 1 ? 'top-1' : rank === 2 ? 'top-2' : rank === 3 ? 'top-3' : '';
+        const meClass = p.isMe ? 'is-me' : '';
+        const diff = (p.prevRank || rank) - rank;
+        const trendHtml = diff > 0 ? `<span class="lb-change-up">▲${diff}</span>` : diff < 0 ? `<span class="lb-change-down">▼${Math.abs(diff)}</span>` : '<span style="color:#64748b;font-size:.58rem">—</span>';
+        const cheerHtml = !p.isMe
+          ? `<button class="cheer-btn" data-cheer-id="${p.id}" data-cheer-name="${escapeHTML(p.name)}#${escapeHTML(p.tag)}" data-is-bot="${p.isBot ? '1' : '0'}" title="Tặng lời chúc Giáng Sinh (+0.00000300 BTC cho cả hai)" ${state.cheersLeft <= 0 ? 'disabled' : ''}>🎁 Chúc</button>`
+          : '';
+        return `
+          <li class="lb-item ${topClass} ${meClass}">
+            <div class="lb-rank num">${rank}</div>
+            <div class="lb-avatar" style="background:${p.color};">${escapeHTML(p.name.charAt(0).toUpperCase())}</div>
+            <div class="lb-info">
+              <div class="lb-name">
+                <span>${escapeHTML(p.name)}</span>
+                <span class="lb-tag-pill">#${escapeHTML(p.tag)}</span>
+                ${p.isAdmin ? '<span class="lb-admin-badge">👑 ADMIN</span>' : ''}
+                ${p.isMe ? '<span class="lb-you-badge">BẠN</span>' : ''}
+                ${trendHtml}
+              </div>
+              <div class="lb-sub">${escapeHTML(p.status)}</div>
+            </div>
+            ${cheerHtml}
+            <div class="lb-amount num">${p[field].toFixed(8)}<small>BTC ${p.isMe ? '· BẠN' : ''}</small></div>
+          </li>`;
+      }).join('');
+
+      lbList.querySelectorAll('.cheer-btn[data-cheer-id]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          if (state.cheersLeft <= 0) return;
+          const targetId = btn.dataset.cheerId;
+          const targetLabel = btn.dataset.cheerName;
+          const isBot = btn.dataset.isBot === '1';
+
+          const gift = 0.00000300;
+          state.cheersLeft -= 1;
+          state.cheersSent = (state.cheersSent || 0) + 1;
+          state.balance = Number((state.balance + gift).toFixed(8));
+          state.totalEarned = Number((state.totalEarned + gift).toFixed(8));
+          state.sessionMined = Number((state.sessionMined + gift).toFixed(8));
+
+          if (!isBot && sbClient && state.isOnlineConnected) {
+            sbClient.rpc('send_arena_cheer', {
+              p_sender_id: state.playerId,
+              p_sender_secret: state.secretKey,
+              p_target_id: targetId
+            }).then(() => fetchOnlineLeaderboard());
+          } else {
+            const bot = fallbackBots.find(b => b.id === targetId);
+            if (bot) {
+              bot.total = Number((bot.total + gift).toFixed(8));
+              bot.session = Number((bot.session + gift).toFixed(8));
+            }
+          }
+
+          playSound('upgrade');
+          vibrateDevice(25);
+          spawnFloatingText(`❄️ +${gift.toFixed(8)} BTC`, e.clientX, e.clientY, '#bae6fd');
+          spawnIceShards(e.clientX, e.clientY, 8);
+          addHistory(gift, `Chúc ${targetLabel}`);
+          showToast(`Đã chúc Giáng Sinh ${targetLabel}! Cả hai nhận +${gift.toFixed(8)} BTC`, true);
+
+          updateStatsUI();
+          renderShop();
+          renderLeaderboard();
+          checkAndRenderQuests();
+          saveState();
+          scheduleServerSync();
+        });
+      });
+
+      allPlayers.forEach((p, idx) => {
+        if (p.isMe) state.prevRank = idx + 1;
+      });
+    }
+
+    // =========================================================================
+    // INSTANT, ZERO-FREEZE BLOCK COMPLETION & SMOOTH TAPPING
+    // =========================================================================
+    let lastLbRefreshOnBlock = 0;
+
+    function completeBlock() {
+      // Carry over excess progress smoothly without freezing at 99%
+      state.progress = Math.max(0, Math.min(40, state.progress - 100));
+      updateProgressBarUI();
+
+      const reward = getBlockReward();
+      state.balance = Number((state.balance + reward).toFixed(8));
+      state.totalEarned = Number((state.totalEarned + reward).toFixed(8));
+      state.sessionMined = Number((state.sessionMined + reward).toFixed(8));
+      state.blocksSolved += 1;
+
+      bigBtcVisual.classList.add('flash');
+      setTimeout(() => bigBtcVisual.classList.remove('flash'), 180);
+
+      const rect = bigBtcBtn.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      spawnFloatingText(`+${reward.toFixed(8)} BTC`, cx, cy - 26, '#fde047');
+      spawnIceShards(cx, cy, 12);
+      spawnFrostShockwave(cx, cy);
+      playSound('block');
+      vibrateDevice(30);
+      addHistory(reward, `Khối băng #${state.blocksSolved}`);
+      updateStatsUI();
+      renderShop();
+      checkAndRenderQuests();
+
+      const now = performance.now();
+      if (now - lastLbRefreshOnBlock > 600) {
+        lastLbRefreshOnBlock = now;
+        renderLeaderboard();
+      }
+      scheduleServerSync();
+    }
+
+    // Tap combo system (GPU Canvas FX + instant progress bar)
+    let tapCombo = 0;
+    let comboResetTimer = null;
+    let bounceTimer = null;
+
+    bigBtcBtn.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+
+      if (!state.isMining) {
+        startBtn.click();
+        return;
+      }
+
+      tapCombo += 1;
+      clearTimeout(comboResetTimer);
+      comboResetTimer = setTimeout(() => {
+        tapCombo = 0;
+        comboPill.classList.remove('active');
+      }, 1400);
+
+      // Lightweight CSS bounce feedback
+      bigBtcVisual.classList.add('tap-bounce');
+      clearTimeout(bounceTimer);
+      bounceTimer = setTimeout(() => bigBtcVisual.classList.remove('tap-bounce'), 75);
+
+      const bonusStep = Math.min(6, 3 + Math.floor(tapCombo / 5) * 0.5);
+      comboPill.textContent = `❄️ Combo x${tapCombo} (+${bonusStep.toFixed(1)}%)`;
+      comboPill.classList.add('active');
+
+      const rect = bigBtcBtn.getBoundingClientRect();
+      const x = e.clientX || (rect.left + rect.width / 2);
+      const y = e.clientY || (rect.top + rect.height / 2);
+
+      playSound('tap', tapCombo - 1);
+      spawnFrostShockwave(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      spawnIceShards(x, y, 5);
+      spawnFloatingText(`+${bonusStep.toFixed(1)}%`, x, y - 18, '#bae6fd');
+
+      state.progress += bonusStep;
+      if (state.progress >= 100) {
+        completeBlock();
+      } else {
+        updateProgressBarUI();
+      }
+    });
+
+    startBtn.addEventListener('click', () => {
+      if (state.isMining) return;
+      state.isMining = true;
+      miningCard.classList.add('mining-active');
+      statusBadge.classList.remove('idle');
+      if (state.boostActive) statusBadge.classList.add('boost');
+      statusText.textContent = state.boostActive ? 'Boost x2' : 'Đang đào';
+      startBtn.disabled = true;
+      pauseBtn.disabled = false;
+      playSound('click');
+      vibrateDevice(20);
+      updateStatsUI();
+      renderLeaderboard();
+      scheduleServerSync();
+      showToast('Đã khởi động lò đào băng tuyết!');
+    });
+
+    pauseBtn.addEventListener('click', () => {
+      if (!state.isMining) return;
+      state.isMining = false;
+      miningCard.classList.remove('mining-active');
+      statusBadge.classList.remove('boost');
+      statusBadge.classList.add('idle');
+      statusText.textContent = 'Tạm dừng';
+      startBtn.disabled = false;
+      pauseBtn.disabled = true;
+      playSound('click');
+      updateStatsUI();
+      renderLeaderboard();
+      scheduleServerSync();
+      showToast('Đã tạm dừng đào');
+    });
+
+    boostBtn.addEventListener('click', () => {
+      if (state.boostActive) return;
+      const dur = getBoostDuration();
+      state.boostActive = true;
+      state.boostTimer = dur;
+      state.boostCount += 1;
+      boostBtn.disabled = true;
+      if (state.isMining) {
+        statusBadge.classList.add('boost');
+        statusText.textContent = 'Boost x2';
+      }
+      playSound('boost');
+      vibrateDevice(30);
+      const rect = boostBtn.getBoundingClientRect();
+      spawnIceShards(rect.left + rect.width / 2, rect.top, 10);
+      updateStatsUI();
+      checkAndRenderQuests();
+      renderShop();
+      saveState();
+      scheduleServerSync();
+      showToast(`Tuần lộc tăng tốc x2 trong ${dur} giây!`, true);
+    });
+
+    // Prestige Action
+    prestigeBtn.addEventListener('click', () => {
+      const gainStars = getPotentialStars();
+      if (gainStars <= 0) return;
+
+      state.prestigeStars = (state.prestigeStars || 0) + gainStars;
+      state.balance = 0;
+      state.progress = 0;
+      state.upgrades = { gpu: 0, asic: 0, cooling: 0, elf: 0 };
+      updateProgressBarUI();
+
+      playSound('prestige');
+      vibrateDevice(50);
+      const rect = prestigeBtn.getBoundingClientRect();
+      spawnIceShards(rect.left + rect.width / 2, rect.top, 16);
+      spawnFloatingText(`⭐ +${gainStars} Sao Giáng Sinh!`, rect.left + rect.width / 2, rect.top - 10, '#fde047');
+      showToast(`Chuyển sinh thành công! Nhận +${gainStars} Sao Giáng Sinh!`, true);
+
+      updateProfileUI();
+      updateStatsUI();
+      renderShop();
+      renderLeaderboard();
+      saveState();
+      syncToServer();
+    });
+
+    // Gift Event
+    let goldenTimeout = null;
+    function triggerGoldenBlock() {
+      if (!state.isMining || goldenEventBanner.classList.contains('active')) return;
+      goldenEventBanner.classList.add('active');
+      playSound('upgrade');
+      goldenTimeout = setTimeout(() => {
+        goldenEventBanner.classList.remove('active');
+      }, 10000);
+    }
+
+    claimGoldenBtn.addEventListener('click', (e) => {
+      if (!goldenEventBanner.classList.contains('active')) return;
+      clearTimeout(goldenTimeout);
+      goldenEventBanner.classList.remove('active');
+      const bonus = Number((0.00001200 * getStarMultiplier()).toFixed(8));
+      state.balance = Number((state.balance + bonus).toFixed(8));
+      state.totalEarned = Number((state.totalEarned + bonus).toFixed(8));
+      state.sessionMined = Number((state.sessionMined + bonus).toFixed(8));
+      addHistory(bonus, 'Hộp Quà Băng');
+      spawnFloatingText(`🎁 +${bonus.toFixed(8)} BTC`, e.clientX, e.clientY, '#4ade80');
+      spawnIceShards(e.clientX, e.clientY, 12);
+      playSound('block');
+      updateStatsUI();
+      renderShop();
+      renderLeaderboard();
+      checkAndRenderQuests();
+      saveState();
+      scheduleServerSync();
+      showToast(`Mở hộp quà thành công! +${bonus.toFixed(8)} BTC`, true);
+    });
+
+    // Tabs
+    document.querySelectorAll('.lb-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        playSound('click');
+        document.querySelectorAll('.lb-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        state.activeTab = tab.dataset.tab;
+        renderLeaderboard();
+      });
+    });
+
+    // Profile Modal
+    const profileModal = document.getElementById('profileModal');
+    const nameInput = document.getElementById('nameInput');
+    const avatarPicker = document.getElementById('avatarPicker');
+    let selectedColor = 0;
+
+    function renderAvatarPicker() {
+      avatarPicker.innerHTML = AVATAR_COLORS.map((c, i) => `
+        <div class="avatar-option ${i === selectedColor ? 'selected' : ''}" style="background:${c}" data-idx="${i}">
+          ${(nameInput.value || state.name).charAt(0).toUpperCase()}
+        </div>
+      `).join('');
+      avatarPicker.querySelectorAll('.avatar-option').forEach(el => {
+        el.addEventListener('click', () => {
+          playSound('click');
+          selectedColor = Number(el.dataset.idx);
+          renderAvatarPicker();
+        });
+      });
+    }
+
+    nameInput.addEventListener('input', () => {
+      const previewName = nameInput.value.trim() || state.name;
+      document.getElementById('publicTagPreview').textContent = `${previewName}#${state.playerTagCode}`;
+      renderAvatarPicker();
+    });
+
+    function openProfileModal() {
+      playSound('click');
+      nameInput.value = state.name;
+      selectedColor = state.colorIndex;
+      updateProfileUI();
+      renderAvatarPicker();
+      profileModal.classList.add('active');
+      setTimeout(() => nameInput.focus(), 60);
+    }
+
+    document.getElementById('playerTag').addEventListener('click', openProfileModal);
+    document.getElementById('closeModalBtn').addEventListener('click', () => profileModal.classList.remove('active'));
+
+    document.getElementById('copySecretBtn').addEventListener('click', () => {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(`${state.playerId}:${state.secretKey}`);
+        showToast('Đã sao chép mã bảo vệ tài khoản!', true);
+      }
+    });
+
+    document.getElementById('saveProfileBtn').addEventListener('click', () => {
+      const val = nameInput.value.trim();
+      if (!val) { showToast('Hãy nhập biệt danh trước khi lưu.', false); nameInput.focus(); return; }
+      state.name = val.slice(0, 16);
+      state.colorIndex = selectedColor;
+      playSound('upgrade');
+      updateProfileUI();
+      renderLeaderboard();
+      saveState();
+      syncToServer();
+      profileModal.classList.remove('active');
+      showToast(`Đã lưu hồ sơ ${state.name}#${state.playerTagCode}! ❄️`, true);
+    });
+
+    document.getElementById('resetGameBtn').addEventListener('click', () => {
+      if (!confirm('Tạo tài khoản mới sẽ đặt lại toàn bộ BTC, nâng cấp và cấp mã #Tag mới. Bạn chắc chắn chứ?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    });
+
+    // =========================================================================
+    // ADMIN SYSTEM (LOGIN + PLAYER MANAGEMENT + ANNOUNCEMENTS)
+    // =========================================================================
+    const adminModal = document.getElementById('adminModal');
+    const adminLoginView = document.getElementById('adminLoginView');
+    const adminDashboardView = document.getElementById('adminDashboardView');
+    let cachedAdminPlayers = [];
+
+    function openAdminModal() {
+      profileModal.classList.remove('active');
+      adminModal.classList.add('active');
+      if (state.isAdmin && state.adminPasscode) {
+        adminLoginView.style.display = 'none';
+        adminDashboardView.style.display = 'block';
+        loadAdminPlayers();
+        document.getElementById('adminAnnouncementInput').value = state.globalAnnouncement || '';
+      } else {
+        adminLoginView.style.display = 'block';
+        adminDashboardView.style.display = 'none';
+        setTimeout(() => document.getElementById('adminPassInput').focus(), 60);
+      }
+    }
+
+    document.getElementById('openAdminFromProfileBtn').addEventListener('click', openAdminModal);
+    document.getElementById('openAdminQuickBtn').addEventListener('click', openAdminModal);
+    document.getElementById('closeAdminModalBtn').addEventListener('click', () => adminModal.classList.remove('active'));
+
+    // Admin Tabs
+    document.querySelectorAll('.admin-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.admin-section').forEach(s => s.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(`adminSec-${tab.dataset.adminTab}`).classList.add('active');
+      });
+    });
+
+    // Admin Login Submit
+    document.getElementById('adminLoginSubmitBtn').addEventListener('click', async () => {
+      const pass = document.getElementById('adminPassInput').value.trim();
+      if (!pass) return showToast('Vui lòng nhập mật khẩu Admin.');
+
+      if (!sbClient || !state.isOnlineConnected) {
+        // Fallback offline check if server not configured yet
+        if (pass === 'admin12345') {
+          state.isAdmin = true;
+          state.adminPasscode = pass;
+          updateProfileUI();
+          renderLeaderboard();
+          saveState();
+          openAdminModal();
+          showToast('Đã kích hoạt quyền Admin (Chế độ cục bộ)! 👑', true);
+        } else {
+          showToast('Sai mật khẩu Admin!');
+        }
+        return;
+      }
+
+      try {
+        await syncToServer();
+        const { data, error } = await sbClient.rpc('admin_authenticate', {
+          p_player_id: state.playerId,
+          p_passcode: pass
+        });
+        if (error) throw error;
+        if (!data?.ok) {
+          showToast(data?.error || 'Mật khẩu Admin không đúng!');
+          return;
+        }
+        state.isAdmin = true;
+        state.adminPasscode = pass;
+        playSound('prestige');
+        updateProfileUI();
+        renderLeaderboard();
+        saveState();
+        openAdminModal();
+        showToast('Đăng nhập Quản trị viên thành công! 👑', true);
+      } catch (err) {
+        showToast(err.message || 'Lỗi xác thực Admin.');
+      }
+    });
+
+    function renderAdminPlayerList() {
+      const container = document.getElementById('adminPlayerList');
+      const query = (document.getElementById('adminSearchInput').value || '').trim().toLowerCase();
+      const filtered = cachedAdminPlayers.filter(p =>
+        !query ||
+        (p.username || '').toLowerCase().includes(query) ||
+        (p.tag || '').toLowerCase().includes(query)
+      );
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<div style="text-align:center; color:#94a3b8; font-size:0.75rem; padding:1rem;">Không tìm thấy người chơi nào.</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(p => {
+        const isMe = p.id === state.playerId;
+        return `
+          <div class="admin-player-row ${p.is_banned ? 'banned' : ''}">
+            <div style="min-width:0; flex:1;">
+              <div style="font-size:0.78rem; font-weight:800; color:#fff;">
+                ${escapeHTML(p.username)}#${escapeHTML(p.tag)}
+                ${p.is_admin ? '<span class="lb-admin-badge">👑 ADMIN</span>' : ''}
+                ${isMe ? '<span class="lb-you-badge">BẠN</span>' : ''}
+                ${p.is_banned ? '<span style="color:#f87171; font-size:0.65rem;">[ĐÃ KHÓA]</span>' : ''}
+              </div>
+              <div class="num" style="font-size:0.67rem; color:#bae6fd;">
+                Ví: ${Number(p.balance || 0).toFixed(8)} · Tổng: ${Number(p.total_earned || 0).toFixed(8)} · ⭐${p.prestige_stars || 0}
+              </div>
+            </div>
+            <div class="admin-row-actions">
+              <button type="button" class="mini-act-btn gold" data-adm-act="add_btc" data-target="${p.id}">+BTC</button>
+              <button type="button" class="mini-act-btn blue" data-adm-act="add_star" data-target="${p.id}">+1⭐</button>
+              ${!isMe ? (p.is_banned
+                ? `<button type="button" class="mini-act-btn green" data-adm-act="unban" data-target="${p.id}">Mở khóa</button>`
+                : `<button type="button" class="mini-act-btn red" data-adm-act="ban" data-target="${p.id}">Khóa</button>`) : ''}
+              ${!isMe ? `<button type="button" class="mini-act-btn red" data-adm-act="delete" data-target="${p.id}">Xoá</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.mini-act-btn[data-adm-act]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const act = btn.dataset.admAct;
+          const targetId = btn.dataset.target;
+          const deltaBtc = Number(document.getElementById('adminQuickBtcInput').value) || 0.0001;
+
+          if (act === 'delete' && !confirm('Xoá vĩnh viễn người chơi này khỏi bảng xếp hạng?')) return;
+
+          if (!sbClient || !state.isOnlineConnected) {
+            if (targetId === state.playerId) {
+              if (act === 'add_btc') {
+                state.balance = Number((state.balance + deltaBtc).toFixed(8));
+                state.totalEarned = Number((state.totalEarned + deltaBtc).toFixed(8));
+              } else if (act === 'add_star') {
+                state.prestigeStars += 1;
+              }
+              updateProfileUI();
+              updateStatsUI();
+              renderShop();
+              renderLeaderboard();
+              saveState();
+              loadAdminPlayers();
+              showToast('Đã cập nhật (Cục bộ)!', true);
+            }
+            return;
+          }
+
+          const rpcPayload = {
+            p_passcode: state.adminPasscode,
+            p_target_id: targetId,
+            p_action: act === 'add_btc' || act === 'add_star' ? 'adjust' : act,
+            p_btc_delta: act === 'add_btc' ? deltaBtc : 0,
+            p_star_delta: act === 'add_star' ? 1 : 0
+          };
+
+          const { data, error } = await sbClient.rpc('admin_manage_player', rpcPayload);
+          if (error || !data?.ok) {
+            showToast(data?.error || error?.message || 'Thao tác thất bại.');
+            return;
+          }
+
+          if (targetId === state.playerId) {
+            if (act === 'add_btc') {
+              state.balance = Number((state.balance + deltaBtc).toFixed(8));
+              state.totalEarned = Number((state.totalEarned + deltaBtc).toFixed(8));
+            } else if (act === 'add_star') {
+              state.prestigeStars += 1;
+            }
+            updateProfileUI();
+            updateStatsUI();
+            renderShop();
+            saveState();
+          }
+
+          showToast('Đã thực hiện lệnh quản trị! 👑', true);
+          loadAdminPlayers();
+          fetchOnlineLeaderboard();
+        });
+      });
+    }
+
+    async function loadAdminPlayers() {
+      if (!sbClient || !state.isOnlineConnected) {
+        cachedAdminPlayers = [{
+          id: state.playerId, username: state.name, tag: state.playerTagCode,
+          balance: state.balance, total_earned: state.totalEarned,
+          prestige_stars: state.prestigeStars, is_admin: state.isAdmin, is_banned: false
+        }];
+        renderAdminPlayerList();
+        return;
+      }
+      const { data, error } = await sbClient.rpc('admin_get_players', { p_passcode: state.adminPasscode });
+      if (!error && data?.ok) {
+        cachedAdminPlayers = data.players || [];
+        renderAdminPlayerList();
+      }
+    }
+
+    document.getElementById('adminSearchInput').addEventListener('input', renderAdminPlayerList);
+    document.getElementById('adminRefreshPlayersBtn').addEventListener('click', loadAdminPlayers);
+
+    document.getElementById('adminSelfBoostBtn').addEventListener('click', async () => {
+      const deltaBtc = Number(document.getElementById('adminQuickBtcInput').value) || 0.0001;
+      state.balance = Number((state.balance + deltaBtc).toFixed(8));
+      state.totalEarned = Number((state.totalEarned + deltaBtc).toFixed(8));
+      state.sessionMined = Number((state.sessionMined + deltaBtc).toFixed(8));
+      addHistory(deltaBtc, 'Quà Admin');
+      updateStatsUI();
+      renderShop();
+      renderLeaderboard();
+      saveState();
+      await syncToServer();
+      loadAdminPlayers();
+      showToast(`Đã cộng +${deltaBtc.toFixed(8)} BTC cho Admin! 👑`, true);
+    });
+
+    // Global Server Announcement
+    document.getElementById('adminPublishNewsBtn').addEventListener('click', async () => {
+      const msg = document.getElementById('adminAnnouncementInput').value.trim();
+      if (!sbClient || !state.isOnlineConnected) {
+        state.globalAnnouncement = msg;
+        setConnectionStatus(false);
+        showToast('Đã cập nhật thông báo (Cục bộ).', true);
+        return;
+      }
+      const { data, error } = await sbClient.rpc('admin_set_announcement', {
+        p_passcode: state.adminPasscode,
+        p_message: msg
+      });
+      if (error || !data?.ok) return showToast(data?.error || 'Không thể đăng thông báo.');
+      state.globalAnnouncement = msg;
+      setConnectionStatus(true);
+      showToast('Đã phát thông báo tới toàn bộ người chơi! 📢', true);
+    });
+
+    document.getElementById('adminClearNewsBtn').addEventListener('click', async () => {
+      document.getElementById('adminAnnouncementInput').value = '';
+      if (sbClient && state.isOnlineConnected) {
+        await sbClient.rpc('admin_set_announcement', { p_passcode: state.adminPasscode, p_message: '' });
+      }
+      state.globalAnnouncement = '';
+      setConnectionStatus(state.isOnlineConnected);
+      showToast('Đã gỡ thông báo toàn server.');
+    });
+
+    document.getElementById('adminResetSeasonBtn').addEventListener('click', async () => {
+      if (!confirm('CẢNH BÁO: Đặt lại toàn bộ BTC và Sao của TẤT CẢ người chơi về 0?')) return;
+      if (sbClient && state.isOnlineConnected) {
+        const { data, error } = await sbClient.rpc('admin_manage_player', {
+          p_passcode: state.adminPasscode,
+          p_target_id: state.playerId,
+          p_action: 'reset_season'
+        });
+        if (error || !data?.ok) return showToast(data?.error || 'Lỗi reset mùa.');
+      }
+      state.balance = 0;
+      state.totalEarned = 0;
+      state.sessionMined = 0;
+      state.blocksSolved = 0;
+      state.prestigeStars = 0;
+      state.upgrades = { gpu: 0, asic: 0, cooling: 0, elf: 0 };
+      updateProfileUI();
+      updateStatsUI();
+      renderShop();
+      saveState();
+      await syncToServer();
+      fetchOnlineLeaderboard();
+      loadAdminPlayers();
+      showToast('Đã khởi tạo mùa giải đua top mới! 🎄', true);
+    });
+
+    document.getElementById('adminSaveNewPassBtn').addEventListener('click', async () => {
+      const newPass = document.getElementById('adminNewPassInput').value.trim();
+      if (newPass.length < 6) return showToast('Mật khẩu mới cần ít nhất 6 ký tự.');
+      if (sbClient && state.isOnlineConnected) {
+        const { data, error } = await sbClient.rpc('admin_change_passcode', {
+          p_old_passcode: state.adminPasscode,
+          p_new_passcode: newPass
+        });
+        if (error || !data?.ok) return showToast(data?.error || 'Không thể đổi mật khẩu.');
+      }
+      state.adminPasscode = newPass;
+      saveState();
+      document.getElementById('adminNewPassInput').value = '';
+      showToast('Đã đổi mật khẩu Quản trị viên thành công! 🔐', true);
+    });
+
+    document.getElementById('adminLogoutBtn').addEventListener('click', () => {
+      state.isAdmin = false;
+      state.adminPasscode = '';
+      updateProfileUI();
+      renderLeaderboard();
+      saveState();
+      adminModal.classList.remove('active');
+      showToast('Đã đăng xuất khỏi chế độ Quản trị.');
+    });
+
+    // Autosave
+    let lastAutoSave = 0;
+    setInterval(() => {
+      const now = Date.now();
+      if (now - lastAutoSave >= 3000) { saveState(); lastAutoSave = now; }
+    }, 1000);
+    window.addEventListener('pagehide', () => { saveState(); syncToServer(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { saveState(); syncToServer(); } });
+
+    // Main loop (100ms)
+    let elfTick = 0;
+    setInterval(() => {
+      if (state.boostActive) {
+        state.boostTimer -= 0.1;
+        boostText.textContent = `Boost x2 (${Math.ceil(state.boostTimer)}s)`;
+        if (state.boostTimer <= 0) {
+          state.boostActive = false;
+          boostBtn.disabled = false;
+          boostText.textContent = 'Tuần lộc Boost x2';
+          if (state.isMining) {
+            statusBadge.classList.remove('boost');
+            statusText.textContent = 'Đang đào';
+          }
+          updateStatsUI();
+          scheduleServerSync();
+        }
+      }
+
+      if (state.isMining) {
+        const duration = getBlockDuration();
+        const step = 100 / (duration * 10);
+        state.progress += step;
+
+        if ((state.upgrades.elf || 0) > 0) {
+          elfTick++;
+          if (elfTick >= 20) {
+            elfTick = 0;
+            state.progress += state.upgrades.elf * 1.5;
+          }
+        }
+
+        if (state.progress >= 100) {
+          completeBlock();
+        } else {
+          updateProgressBarUI();
+        }
+      }
+    }, 100);
+
+    // Periodic leaderboard refresh & ticker
+    setInterval(() => {
+      if (state.isOnlineConnected) {
+        fetchOnlineLeaderboard();
+        fetchGlobalConfig();
+      } else {
+        fallbackBots.forEach(bot => {
+          if (Math.random() < 0.7) {
+            const gain = Number((0.00000100 + Math.random() * 0.00000280).toFixed(8));
+            bot.total = Number((bot.total + gain).toFixed(8));
+            bot.session = Number((bot.session + gain).toFixed(8));
+          }
+        });
+        renderLeaderboard();
+      }
+      checkAndRenderQuests();
+    }, 8000);
+
+    const tickerTips = [
+      () => `🛡️ Mỗi người chơi đều có mã #Tag riêng (${state.name}#${state.playerTagCode}) — trùng tên vẫn độc lập hoàn toàn!`,
+      () => `💎 Mẹo: Chạm liên tục vào đồng xu Băng ₿ để tích Combo tốc độ cao!`,
+      () => `🎁 Bấm nút "Chúc" trên Bảng xếp hạng để gửi tặng BTC ảo cho người chơi khác!`,
+      () => `⭐ Đạt 0.00010000 BTC để Chuyển sinh nhận Sao Giáng Sinh (+50% thưởng khối vĩnh viễn).`
+    ];
+
+    setInterval(() => {
+      if (state.globalAnnouncement) return;
+      const fn = tickerTips[Math.floor(Math.random() * tickerTips.length)];
+      arenaTickerMsg.textContent = fn();
+    }, 10000);
+
+    setInterval(() => {
+      if (Math.random() < 0.45) triggerGoldenBlock();
+    }, 32000);
+
+    // Init
+    initSnowfall();
+    document.querySelectorAll('.lb-tab').forEach(tab => tab.classList.toggle('active', tab.dataset.tab === state.activeTab));
+    updateProgressBarUI();
+    updateSoundUI();
+    updateProfileUI();
+    renderHistory();
+    updateStatsUI();
+    renderShop();
+    renderLeaderboard();
+    checkAndRenderQuests();
+    initSupabaseRealtime();
+
+    if (offlineEarnedNotice > 0) {
+      addHistory(offlineEarnedNotice, 'Đào treo máy');
+      saveState();
+      setTimeout(() => {
+        showToast(`Xưởng tuyết đã đào được +${offlineEarnedNotice.toFixed(8)} BTC khi bạn vắng mặt! ❄️`, true);
+      }, 600);
+    }
+  </script>
+</body>
+</html>
